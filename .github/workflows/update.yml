@@ -23,8 +23,9 @@ permissions:
   contents: write
   issues: write
 
+# 同時に2つ動かさない。2026-11-29 に GitHub の内部エラーで止まった実行が古い名前（update）の枠を握ったままになったため、名前を変えた
 concurrency:
-  group: update
+  group: weekly-update
   cancel-in-progress: false
 
 jobs:
