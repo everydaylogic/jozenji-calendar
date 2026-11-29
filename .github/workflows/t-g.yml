@@ -1,21 +1,15 @@
-name: 試験 d（あとで消す）
+name: 試験 g（あとで消す）
 on:
   workflow_dispatch:
     inputs:
       model:
         description: "m"
-        default: "qwen3:8b"
+        default: "x"
         required: true
 permissions:
   contents: write
-  issues: write
-concurrency:
-  group: t-d
-  cancel-in-progress: false
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
-
     steps:
       - run: echo ok

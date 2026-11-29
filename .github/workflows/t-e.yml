@@ -1,0 +1,12 @@
+name: 試験 e（あとで消す）
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - run: echo ok
