@@ -1,0 +1,19 @@
+name: 確認用（あとで消す）
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          req = urllib.request.Request("https://www.mitsukoshi.mistore.jp/sendai/rss/site/events.json?ded=1",
+              headers={"User-Agent": "Mozilla/5.0", "Referer": "https://www.mitsukoshi.mistore.jp/sendai/event_calendar.html", "Accept": "application/json"})
+          d = json.load(urllib.request.urlopen(req, timeout=30))
+          for e in d:
+              t = e.get("title") or ""
+              if any(k in t for k in ("クリスマス", "変身", "似合う")):
+                  print("ITEM", json.dumps({k: e.get(k) for k in ("title","datePattern","dateFrom","dateTo","location","path")}, ensure_ascii=False),
+                        "| cats", [c.get("title") for c in e.get("categoryTag") or []], "| floor", [f.get("title") for f in e.get("floorTag") or []])
+          PY
+          curl -s -o p.pdf -A 'Mozilla/5.0' -e https://www.mitsukoshi.mistore.jp/sendai/event_calendar.html https://www.mitsukoshi.mistore.jp/content/dam/isetan_mitsukoshi/site/sendai/event_calendar/event_calendar/sendai_event.pdf; echo "PDF $(stat -c %s p.pdf) $(curl -sI -A 'Mozilla/5.0' https://www.mitsukoshi.mistore.jp/content/dam/isetan_mitsukoshi/site/sendai/event_calendar/event_calendar/sendai_event.pdf | grep -i last-modified)"
