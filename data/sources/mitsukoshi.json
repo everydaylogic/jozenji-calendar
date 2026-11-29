@@ -86,14 +86,38 @@
   {
    "title": "近代巨匠陶芸展",
    "date_start": "2026-11-25",
-   "date_end": "2026-11-30",
+   "date_end": "2026-12-01",
    "time": "",
    "venue": "仙台三越 本館7階 ホール",
    "url": "https://www.mitsukoshi.mistore.jp/sendai/event_calendar.html",
-   "note": "催物ご案内（11月）より。翌月以降の会期は翌月の案内で確認",
+   "note": "催物ご案内（12月）より",
    "manual": true,
-   "pdf_month": "2026-11",
+   "pdf_month": "2026-12",
    "is_new": false
+  },
+  {
+   "title": "〈フォンテーヌ〉「似合う」が見つかる変身体験会",
+   "date_start": "2026-12-03",
+   "date_end": "2026-12-07",
+   "time": "",
+   "venue": "仙台三越 本館7階 ホール",
+   "url": "https://www.mitsukoshi.mistore.jp/sendai/event_calendar.html",
+   "note": "催物ご案内（12月）より",
+   "manual": true,
+   "pdf_month": "2026-12",
+   "is_new": true
+  },
+  {
+   "title": "クリスマスマーケット",
+   "date_start": "2026-12-09",
+   "date_end": "2026-12-25",
+   "time": "",
+   "venue": "仙台三越 本館7階 ホール",
+   "url": "https://www.mitsukoshi.mistore.jp/sendai/event_calendar.html",
+   "note": "催物ご案内（12月）より",
+   "manual": true,
+   "pdf_month": "2026-12",
+   "is_new": true
   },
   {
    "title": "開催概要|サロン・デュ・ショコラ 2027",
@@ -106,10 +130,10 @@
    "is_new": false
   }
  ],
- "fetched_at": "2026-11-29T12:20:54+09:00",
+ "fetched_at": "2026-11-29T12:59:40+09:00",
  "kind": "mitsukoshi_json",
- "last_ok_at": "2026-11-29T12:20:54+09:00",
- "manual_month": "2026-11",
+ "last_ok_at": "2026-11-29T12:59:40+09:00",
+ "manual_month": "2026-12",
  "message": "",
  "name": "仙台三越 催物場",
  "ok": true,
