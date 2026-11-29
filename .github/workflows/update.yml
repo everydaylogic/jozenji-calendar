@@ -23,10 +23,8 @@ permissions:
   contents: write
   issues: write
 
-# 同時に2つ動かさない。2026-11-29 に GitHub の内部エラーで止まった実行が古い名前（update）の枠を握ったままになったため、名前を変えた
-concurrency:
-  group: weekly-update
-  cancel-in-progress: false
+# 同時実行の制限（concurrency）は外している。2026-11-29 に、この設定がある実行だけ GitHub 側で始まらなくなったため。
+# 週1回で1時間半ほどの処理なので重なることはまずなく、重なっても保存のときに先の変更を取り込んでから送る。
 
 jobs:
   update:
