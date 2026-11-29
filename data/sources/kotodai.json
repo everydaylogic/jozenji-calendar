@@ -50,7 +50,7 @@
    "url": "https://www.gomi100.com/articles/think/9939",
    "note": "まとめサイトの情報（公式で確認）",
    "big": true,
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "エコフェスタ2026",
@@ -93,15 +93,14 @@
    "is_new": false
   },
   {
-   "big": true,
-   "date_end": "2026-12-27",
+   "title": "2026 SENDAI光のページェント",
    "date_start": "2026-12-04",
-   "is_new": false,
-   "note": "SENDAI光のページェント関連。期間中、勾当台公園にスターライト☆キャッスル、おもてなしステーション、まちくるパフォーマーズなど",
-   "time": "点灯 18:00〜21:00（金・土と12/24は〜22:00）",
-   "title": "SENDAI光のページェント",
-   "url": "https://sendaihikape.jp/overview/",
-   "venue": "定禅寺通（仙台三越前〜定禅寺ガーデンヒルズ迎賓館前）"
+   "date_end": "2026-12-27",
+   "time": "19:00〜21:00",
+   "venue": "勾当台公園(仮設広場)※スターライトキャッスルに入場の際協力金が必要になります",
+   "url": "https://www.city.sendai.jp/aoba-koen-somu/aobaku/koen/shokai.html",
+   "note": "SENDAI光のページェント 実行委員会",
+   "is_new": false
   },
   {
    "title": "点灯式",
@@ -140,10 +139,10 @@
    "title": "STARLIGHT☆ECHOES",
    "date_start": "2026-12-12",
    "date_end": "2026-12-20",
-   "time": "アカペラコンサート：12/12、12/13；ダンスイベント：12/19、12/20",
+   "time": "アカペラコンサート：12/12（土）、12/13（日）；ダンスイベント：12/19（土）、12/20（日）",
    "venue": "勾当台公園ビックテント",
    "url": "https://sendaihikape.jp/overview/",
-   "note": "アカペラ・ダンスイベント",
+   "note": "アカペラコンサート・ダンスイベント",
    "big": true,
    "is_new": false
   },
@@ -168,11 +167,22 @@
    "title": "サンタを探して素敵なプレゼントを貰おう！",
    "url": "https://sendaihikape.jp/event/",
    "venue": "勾当台公園"
+  },
+  {
+   "title": "仙台・青葉まつり",
+   "date_start": "2027-05-15",
+   "date_end": "2027-05-16",
+   "time": "",
+   "venue": "定禅寺通・西公園ほか",
+   "url": "https://www.aoba-matsuri.com/outline/",
+   "note": "公式サイトの開催日",
+   "big": true,
+   "is_new": true
   }
  ],
- "fetched_at": "2026-11-22T10:36:57+09:00",
+ "fetched_at": "2026-11-29T12:20:59+09:00",
  "kind": "park",
- "last_ok_at": "2026-11-22T10:36:57+09:00",
+ "last_ok_at": "2026-11-29T12:20:59+09:00",
  "message": "",
  "name": "勾当台公園",
  "ok": true,

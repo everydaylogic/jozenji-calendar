@@ -167,6 +167,17 @@
    "is_new": false
   },
   {
+   "title": "宮城教育大学附属小学校第53回合唱の会",
+   "date_start": "2026-12-04",
+   "date_end": "",
+   "time": "9:50（関係者のみ）",
+   "venue": "東京エレクトロンホール宮城",
+   "url": "https://miyagi-hall.jp/schedules/22222/",
+   "note": "宮城教育大学附属小学校",
+   "from_schedule": true,
+   "is_new": true
+  },
+  {
    "title": "横山だいすけ My Songs Concert",
    "date_start": "2026-12-06",
    "date_end": "",
@@ -175,6 +186,39 @@
    "url": "https://miyagi-hall.jp/events/18250/",
    "note": "発売中 S席 6,500円、A席 6,000円、当日学生券(大学生・",
    "is_new": false
+  },
+  {
+   "title": "2026 SENDAI 光のページェント参加企画七十七スターライトシンフォニーチャリティーコンサート加藤ミリヤ with仙台フィルハーモニー管弦楽団",
+   "date_start": "2026-12-08",
+   "date_end": "",
+   "time": "開演18:30",
+   "venue": "東京エレクトロンホール宮城",
+   "url": "https://miyagi-hall.jp/schedules/22222/",
+   "note": "tbc事業部「七十七スターライトシンフォニー」係",
+   "from_schedule": true,
+   "is_new": true
+  },
+  {
+   "title": "TOSHIKI KADOMATSU 45th Anniversary Live ~御礼参り~",
+   "date_start": "2026-12-12",
+   "date_end": "",
+   "time": "開演17:30",
+   "venue": "東京エレクトロンホール宮城",
+   "url": "https://miyagi-hall.jp/schedules/22222/",
+   "note": "ジー・アイ・ピー",
+   "from_schedule": true,
+   "is_new": true
+  },
+  {
+   "title": "アニソンプレミアムコンサート",
+   "date_start": "2026-12-13",
+   "date_end": "",
+   "time": "開演17:00",
+   "venue": "東京エレクトロンホール宮城",
+   "url": "https://miyagi-hall.jp/schedules/22222/",
+   "note": "ニイタカプラス",
+   "from_schedule": true,
+   "is_new": true
   },
   {
    "title": "仙台フィルハーモニー管弦楽団「第九」特別演奏会",
@@ -187,6 +231,17 @@
    "is_new": false
   },
   {
+   "title": "東北福祉大学第49回定期演奏会",
+   "date_start": "2026-12-23",
+   "date_end": "",
+   "time": "開演18:00",
+   "venue": "東京エレクトロンホール宮城",
+   "url": "https://miyagi-hall.jp/schedules/22222/",
+   "note": "東北福祉大学吹奏楽部",
+   "from_schedule": true,
+   "is_new": true
+  },
+  {
    "title": "森高千里 2026-27 今夜もWe feel fine♪",
    "date_start": "2026-12-25",
    "date_end": "",
@@ -195,6 +250,28 @@
    "url": "https://miyagi-hall.jp/events/18053/",
    "note": "売り切れ ★東京エレクトロンホール宮城先行★ 座席引換券11,000円",
    "is_new": false
+  },
+  {
+   "title": "KURE 5-56 Presents Rockon Social Club Tour 2026 WARRIORS 【追加公演】",
+   "date_start": "2026-12-26",
+   "date_end": "",
+   "time": "開演16:00",
+   "venue": "東京エレクトロンホール宮城",
+   "url": "https://miyagi-hall.jp/schedules/22222/",
+   "note": "キョードー東北",
+   "from_schedule": true,
+   "is_new": true
+  },
+  {
+   "title": "~清水ミチコ 40th BEST~ 「SHOW MUST GOING MY WAY」",
+   "date_start": "2026-12-27",
+   "date_end": "",
+   "time": "開演16:00",
+   "venue": "東京エレクトロンホール宮城",
+   "url": "https://miyagi-hall.jp/schedules/22222/",
+   "note": "キョードー東北",
+   "from_schedule": true,
+   "is_new": true
   },
   {
    "title": "大和証券グループ presents 辻井伸行 日本ツアー2027 《展覧会の絵》",
@@ -257,14 +334,14 @@
    "is_new": false
   }
  ],
- "fetched_at": "2026-11-22T10:36:33+09:00",
+ "fetched_at": "2026-11-29T12:20:32+09:00",
  "kind": "llm",
- "last_ok_at": "2026-11-22T10:36:33+09:00",
+ "last_ok_at": "2026-11-29T12:20:32+09:00",
  "message": "",
  "name": "東京エレクトロンホール宮城",
  "ok": true,
  "order": 2,
- "schedule_month": "2026-11",
+ "schedule_month": "2026-12",
  "url": "https://miyagi-hall.jp/event/",
  "venue": "東京エレクトロンホール宮城"
 }

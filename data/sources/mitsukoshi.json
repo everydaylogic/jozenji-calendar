@@ -60,13 +60,15 @@
    "is_new": false
   },
   {
-   "title": "冬の婦人服ファッションバザール",
+   "title": "冬の婦人ファッションバザール",
    "date_start": "2026-11-18",
    "date_end": "2026-11-23",
-   "time": "最終日は17:00まで",
+   "time": "",
    "venue": "仙台三越 本館7階 ホール",
-   "url": "https://www.mitsukoshi.mistore.jp/sendai/shops/other/other_shopnews/sale/shopnews010111.html",
-   "note": "",
+   "url": "https://www.mitsukoshi.mistore.jp/sendai/event_calendar.html",
+   "note": "催物ご案内（11月）より",
+   "manual": true,
+   "pdf_month": "2026-11",
    "is_new": false
   },
   {
@@ -101,12 +103,12 @@
    "venue": "仙台三越 本館7階 ホール",
    "url": "https://www.mitsukoshi.mistore.jp/sendai/shops/other/other_shopnews/salon_du_chocolat/event-guide.html",
    "note": "",
-   "is_new": true
+   "is_new": false
   }
  ],
- "fetched_at": "2026-11-22T10:36:52+09:00",
+ "fetched_at": "2026-11-29T12:20:54+09:00",
  "kind": "mitsukoshi_json",
- "last_ok_at": "2026-11-22T10:36:52+09:00",
+ "last_ok_at": "2026-11-29T12:20:54+09:00",
  "manual_month": "2026-11",
  "message": "",
  "name": "仙台三越 催物場",

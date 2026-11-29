@@ -159,7 +159,7 @@
    "venue": "Rensa",
    "url": "http://www.rensa.jp/schedule_more/?index=3388",
    "note": "INFO NeW sTyle entertainment",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "cinema staff 【8/29 振替公演】 / 前衛懐古主義 part 5",
@@ -172,7 +172,7 @@
    "is_new": false
   },
   {
-   "title": "花冷え。2MAN TOUR 2026",
+   "title": "花冷え。presents 絶品!! 2MAMI TOUR 2026",
    "date_start": "2026-11-28",
    "date_end": "",
    "time": "16:15 / 17:00",
@@ -219,7 +219,7 @@
    "venue": "Rensa",
    "url": "http://www.rensa.jp/schedule_more/?index=3389",
    "note": "INFO NeW sTyle entertainment",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "竹原ピストル 弾き語りツアー ”One for the show 2026”",
@@ -362,9 +362,9 @@
    "is_new": false
   }
  ],
- "fetched_at": "2026-11-22T10:36:28+09:00",
+ "fetched_at": "2026-11-29T12:20:27+09:00",
  "kind": "llm",
- "last_ok_at": "2026-11-22T10:36:28+09:00",
+ "last_ok_at": "2026-11-29T12:20:27+09:00",
  "message": "",
  "name": "Rensa",
  "ok": true,
