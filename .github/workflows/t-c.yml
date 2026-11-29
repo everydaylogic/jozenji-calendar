@@ -1,0 +1,23 @@
+name: 試験 c（あとで消す）
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "m"
+        default: "qwen3:8b"
+        required: true
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: t-c
+  cancel-in-progress: false
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OLLAMA_MODEL: ${{ inputs.model || 'qwen3:8b' }}
+      OLLAMA_MODELS: ${{ github.workspace }}/../ollama-models
+    steps:
+      - run: echo ok
