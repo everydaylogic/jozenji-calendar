@@ -1,0 +1,13 @@
+name: 確認用（あとで消す）
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/o && curl -s -o /tmp/o/sendai_event.pdf -A 'Mozilla/5.0' -e https://www.mitsukoshi.mistore.jp/sendai/event_calendar.html https://www.mitsukoshi.mistore.jp/content/dam/isetan_mitsukoshi/site/sendai/event_calendar/event_calendar/sendai_event.pdf
+          git config user.name "github-actions[bot]"; git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan dump-mk && git rm -rfq . && cp /tmp/o/sendai_event.pdf . && git add sendai_event.pdf && git commit -qm "三越PDF（調査用）" && git push -qf origin dump-mk
