@@ -386,30 +386,36 @@ def mitsukoshi(prev: dict, ctx: Ctx) -> dict:
     manual_month = prev.get("manual_month", "")
     ev_b, ok_b = None, False
     try:
-        res = mitsukoshi_pdf.parse(ctx.get(MK_PDF, headers={"Referer": MK_PAGE}).content, ctx.today)
-        mon = res["month"]
-        ev_b = []
-        for p in res["events"]:
-            note = f"催物ご案内（{int(mon[5:])}月）より"
-            if p["to_month_end"]:
-                note += "。翌月以降の会期は翌月の案内で確認"
-            ev_b.append({"title": p["title"], "date_start": p["date_start"], "date_end": p["date_end"],
-                         "time": "", "venue": MK_VENUE, "url": MK_PAGE, "note": note,
-                         "manual": True, "pdf_month": mon})
-        # 前月から続く催事は1件にまとめる
-        first_day = f"{mon}-01"
-        for e in ev_b:
-            if e["date_start"] == first_day:
-                for p in manual_prev:
-                    if p.get("pdf_month", "") < mon and same_event(
-                            {**p, "date_end": first_day}, {**e, "date_end": first_day}):
-                        e["date_start"] = p["date_start"]
-        keep = [p for p in manual_prev if p.get("pdf_month", "") != mon
-                and not any(same_event(p, e) for e in ev_b)]
-        ev_b = keep + ev_b
-        manual_month = mon
+        # 月末が近づくと、今月のページの後ろに翌月のページが足される。月の古い順に、前の月から続く形で読む
+        pages = mitsukoshi_pdf.parse_all(ctx.get(MK_PDF, headers={"Referer": MK_PAGE}).content, ctx.today)
+        cur_prev = manual_prev
+        for res in pages:
+            mon = res["month"]
+            ev_b = []
+            for p in res["events"]:
+                note = f"催物ご案内（{int(mon[5:])}月）より"
+                if p["to_month_end"]:
+                    note += "。翌月以降の会期は翌月の案内で確認"
+                ev_b.append({"title": p["title"], "date_start": p["date_start"], "date_end": p["date_end"],
+                             "time": "", "venue": MK_VENUE, "url": MK_PAGE, "note": note,
+                             "manual": True, "pdf_month": mon})
+            # 前月から続く催事は1件にまとめる
+            first_day = f"{mon}-01"
+            for e in ev_b:
+                if e["date_start"] == first_day:
+                    for p in cur_prev:
+                        if p.get("pdf_month", "") < mon and same_event(
+                                {**p, "date_end": first_day}, {**e, "date_end": first_day}):
+                            if not e["date_end"]:          # 1日だけ（その月の1日まで）続く場合も、会期として残す
+                                e["date_end"] = e["date_start"]
+                            e["date_start"] = p["date_start"]
+            keep = [p for p in cur_prev if p.get("pdf_month", "") != mon
+                    and not any(same_event(p, e) for e in ev_b)]
+            ev_b = keep + ev_b
+            cur_prev = ev_b
+            manual_month = mon
+            log.info("mitsukoshi PDF %s: %d件", mon, len(res["events"]))
         ok_b = True
-        log.info("mitsukoshi PDF %s: %d件", mon, len(res["events"]))
     except Exception as e:  # noqa: BLE001
         notes.append(f"催物ご案内PDFを読めませんでした（{e}）")
         log.warning("mitsukoshi (b): %s", e)

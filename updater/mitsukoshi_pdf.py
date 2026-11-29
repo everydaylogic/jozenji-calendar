@@ -22,15 +22,34 @@ def _nf(s: str) -> str:
     return unicodedata.normalize("NFKC", s or "")
 
 
-def parse(pdf: bytes | str, today: date | None = None) -> dict:
+def parse_all(pdf: bytes | str, today: date | None = None) -> list[dict]:
+    """全ページを読む。月末が近づくと、今月のページの後ろに翌月のページが足されることがある。
+    表として読めないページは飛ばし、月の古い順に [{"month", "events"}, …] を返す。"""
     import pdfplumber
 
     today = today or date.today()
     src = io.BytesIO(pdf) if isinstance(pdf, bytes) else pdf
+    out, errors = [], []
     with pdfplumber.open(src) as doc:
-        page = doc.pages[0]
-        words = page.extract_words(keep_blank_chars=False)
-        lines = page.lines
+        for i, page in enumerate(doc.pages):
+            try:
+                # 太字のために同じ文字を少しずらして重ね書きしていることがあるので、重なった文字は1つにする
+                words = page.dedupe_chars(tolerance=2).extract_words(keep_blank_chars=False)
+                out.append(_parse_page(words, page.lines, today))
+            except ValueError as e:
+                errors.append(f"{i + 1}ページ目: {e}")
+    if not out:
+        raise ValueError(" / ".join(errors) or "ページがありません")
+    out.sort(key=lambda r: r["month"])
+    return out
+
+
+def parse(pdf: bytes | str, today: date | None = None) -> dict:
+    """1ページ目（今月）だけを読む（前からの呼び方）。"""
+    return parse_all(pdf, today)[0]
+
+
+def _parse_page(words: list, lines: list, today: date) -> dict:
 
     # --- 日付の見出し（同じ高さに数字が20個以上並んでいる行） ---
     rows: dict[int, list] = {}
@@ -86,10 +105,11 @@ def parse(pdf: bytes | str, today: date | None = None) -> dict:
 
     def region(w):
         cx, cy = (w["x0"] + w["x1"]) / 2, (w["top"] + w["bottom"]) / 2
+        # 左右の区切りは文字の中心から探す（文字が隣の灰色のマスに少しはみ出して印刷されていても、その催しのマスで判断する）
         left = max([grid_left] + [l["x0"] for l in vlines
-                                  if l["x0"] <= w["x0"] + 1 and l["top"] - 1 <= cy <= l["bottom"] + 1])
+                                  if l["x0"] <= cx and l["top"] - 1 <= cy <= l["bottom"] + 1])
         right = min([grid_right] + [l["x0"] for l in vlines
-                                    if l["x0"] >= w["x1"] - 1 and l["top"] - 1 <= cy <= l["bottom"] + 1])
+                                    if l["x0"] >= cx and l["top"] - 1 <= cy <= l["bottom"] + 1])
         top = max([row_top] + [l["top"] for l in hlines
                                if l["top"] <= w["top"] + 1 and l["x0"] - 1 <= cx <= l["x1"] + 1])
         bottom = min([row_bottom] + [l["top"] for l in hlines
@@ -105,6 +125,16 @@ def parse(pdf: bytes | str, today: date | None = None) -> dict:
     for (left, top, right, bottom), ws in cells.items():
         inside = [d for d in days if left < cols[d] < right]
         if not inside:
+            continue
+        # 細いマスの縦書き（1文字ずつ縦に並ぶ）は、右の列から、上から下へ読む
+        chars_only = all(len(_nf(w["text"]).strip()) == 1 for w in ws)
+        tall = max(w["bottom"] for w in ws) - min(w["top"] for w in ws) > 2.5 * max(w["bottom"] - w["top"] for w in ws)
+        if chars_only and len(ws) >= 3 and tall:
+            ws.sort(key=lambda w: (-round(w["x0"] / 6), w["top"]))
+            title = "".join(_nf(w["text"]).strip() for w in ws)
+            ds, de = date(year, month, inside[0]), date(year, month, inside[-1])
+            events.append({"title": title, "date_start": ds.isoformat(), "date_end": de.isoformat() if de != ds else "",
+                           "to_month_end": inside[-1] == days[-1], "_order": (left, top)})
             continue
         ws.sort(key=lambda w: (round(w["top"] / 6), w["x0"]))
         parts, last_top = [], None
@@ -134,4 +164,4 @@ def parse(pdf: bytes | str, today: date | None = None) -> dict:
 
 if __name__ == "__main__":
     import json
-    print(json.dumps(parse(sys.argv[1]), ensure_ascii=False, indent=1))
+    print(json.dumps(parse_all(sys.argv[1]), ensure_ascii=False, indent=1))
