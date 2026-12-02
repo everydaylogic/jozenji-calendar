@@ -100,13 +100,15 @@ def same_event(a: dict, b: dict) -> bool:
     return SequenceMatcher(None, ka, kb).ratio() >= 0.6
 
 
-# 題名に付いてくるページの見出し（例「開催概要|サロン・デュ・ショコラ 2027」の「開催概要」）
-_TITLE_LABELS = {"開催概要", "概要", "イベント", "イベント情報", "お知らせ", "ご案内", "詳細", "催事", "催物"}
+# 題名に付いてくるページの見出しや店名（例「開催概要|サロン・デュ・ショコラ 2027」「【開催概要】○○展」「○○展 | 仙台三越」）
+_TITLE_LABEL = re.compile(r"^(?:開催|イベント|催事|催物|展示)?(?:概要|情報|案内|ご案内|詳細|お知らせ)$|^(?:イベント|催事|催物)$|^(?:仙台)?三越$")
 
 
 def clean_title(t: str) -> str:
-    parts = [p.strip() for p in re.split(r"\s*[|｜]\s*", t or "") if p.strip()]
-    kept = [p for p in parts if p not in _TITLE_LABELS]
+    t = re.sub(r"^\s*[【\[［]([^】\]］]{1,12})[】\]］]\s*",
+               lambda m: "" if _TITLE_LABEL.match(m.group(1).strip()) else m.group(0), t or "")
+    parts = [p.strip() for p in re.split(r"\s*[|｜]\s*", t) if p.strip()]
+    kept = [p for p in parts if not _TITLE_LABEL.match(p)]
     return " ".join(kept or parts)
 
 

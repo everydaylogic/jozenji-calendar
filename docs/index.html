@@ -470,6 +470,18 @@ footer .thmenu{left:0;right:auto}
     const S = srcMap();
     const evs = (data && data.events) || [];
     const clinic = [], timed = [], ongoing = [];
+    // 前の日の深夜公演（「26:00」など）は、日付が変わってから朝6時まで、今日の欄にも出す（「昨夜から」と添える）
+    const yesterday = addDays(today, -1);
+    if (nowMin < 360) for (const e of evs) {
+      if (e.major || e.start !== yesterday || e.end !== yesterday) continue;
+      const t = parseTime(timeOn(e, yesterday));
+      if (!t || t.h < 24) continue;
+      const src = S[e.s] || { color: '#adb5bd', kind: 'event', name: e.s };
+      const now2 = nowMin + 1440;
+      const endMin = t.end ? mins(t.end) : mins(t) + 150;
+      timed.push({ ...e, color: src.color, srcName: src.name, t, late: true,
+                   past: now2 > endMin, now: now2 <= endMin && now2 >= mins(t) });
+    }
     for (const e of evs) {
       if (!(e.start <= today && today <= e.end) || e.major) continue;
       const src = S[e.s] || { color: '#adb5bd', kind: 'event', name: e.s };
@@ -495,7 +507,7 @@ footer .thmenu{left:0;right:auto}
         ongoing.push(item);
       }
     }
-    timed.sort((a, b) => (a.t ? mins(a.t) : 9999) - (b.t ? mins(b.t) : 9999));
+    timed.sort((a, b) => (a.late ? -1 : 0) - (b.late ? -1 : 0) || (a.t ? mins(a.t) : 9999) - (b.t ? mins(b.t) : 9999));
     ongoing.sort((a, b) => a.end.localeCompare(b.end));
     return { clinic, timed, ongoing };
   }
@@ -504,6 +516,7 @@ footer .thmenu{left:0;right:auto}
     const c = el('div', 'card' + (item.past ? ' past' : '') + (item.now ? ' now' : ''));
     const t = el('div', 't');
     t.append(el('b', '', item.t ? hm(item.t) : '終日'));
+    if (item.late) t.append(el('span', '', '昨夜から'));
     if (item.t && item.t.label) t.append(el('span', '', item.t.label));
     if (item.t && item.t.open) t.append(el('span', 'op', `開場 ${hm(item.t.open)}`));
     const m = el('div', 'm');
