@@ -38,7 +38,11 @@ def main():
              ("morinomiyako2026.html", "https://www.city.sendai.jp/sports-jigyo/calendar/morinomiyako2026.html"),
              ("queens2026.html", "https://www.city.sendai.jp/sports-jigyo/calendar/queens2026.html"),
              ("morinomiyako2027.html", "https://www.city.sendai.jp/sports-jigyo/calendar/morinomiyako2027.html"),
-             ("tanabata_top.html", "https://www.sendaitanabata.com/")]
+             ("tanabata_top.html", "https://www.sendaitanabata.com/"),
+             # 気象庁の警報・注意報（画面がブラウザから直接読むもの。形を確かめる）
+             ("jma_warning_040000.json", "https://www.jma.go.jp/bosai/warning/data/warning/040000.json"),
+             ("jma_area.json", "https://www.jma.go.jp/bosai/common/const/area.json"),
+             ("jma_warning_map.json", "https://www.jma.go.jp/bosai/warning/data/warning/map.json")]
     for name, url in jobs:
         try:
             r = ctx.get(url)
