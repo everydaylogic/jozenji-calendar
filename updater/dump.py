@@ -41,12 +41,15 @@ def main():
              ("tanabata_top.html", "https://www.sendaitanabata.com/"),
              # 気象庁の警報・注意報（画面がブラウザから直接読むもの。形を確かめる）
              ("jma_warning_040000.json", "https://www.jma.go.jp/bosai/warning/data/warning/040000.json"),
+             ("jma_r8_040000.json", "https://www.jma.go.jp/bosai/warning/data/r8/040000.json"),
              ("jma_area.json", "https://www.jma.go.jp/bosai/common/const/area.json"),
              ("jma_warning_map.json", "https://www.jma.go.jp/bosai/warning/data/warning/map.json")]
     for name, url in jobs:
         try:
             r = ctx.get(url)
             save(name, r.content)
+            if "jma" in name:   # ブラウザから読めるか（CORS）の確認用
+                print("  headers", name, {k: v for k, v in r.headers.items() if k.lower().startswith("access-control")})
         except Exception as e:  # noqa: BLE001
             print("FAILED", name, url, e)
     try:
