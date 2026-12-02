@@ -94,6 +94,11 @@ body.night .wrap{opacity:.35}
 .bar.major{font-weight:700}
 .bar.major span::before{content:"★"}
 .ev.major .ti::before{content:"★ ";color:#e0a800}
+.ev.lk{cursor:pointer;-webkit-tap-highlight-color:rgba(127,127,127,.15)}
+.ev .go{align-self:center;flex:none;font-size:20px;line-height:1;color:var(--muted);padding-left:2px}
+.ev .kz{font-size:12px;color:var(--sub)}
+.ev .kz b{color:#e8833a}
+.ev .mapl{color:var(--text);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 .sg{display:flex;flex-wrap:wrap;gap:3px;padding:2px 4px 5px;align-content:flex-start}
 .sg.out{opacity:.45}
 .sg .row{display:inline-flex;align-items:center}
@@ -360,8 +365,9 @@ footer #status{display:none}
   function weekEl(days) {
     const ws = days[0].ds, we = days[6].ds;
     const evs = data.events.filter(e => e.start <= we && e.end >= ws);
-    const multi = evs.filter(e => e.end !== e.start).sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end));
-    const single = evs.filter(e => e.end === e.start);
+    // 何日も続く予定と、大きな祭り・大会（1日だけでも★の帯で目立たせる）は帯にする
+    const multi = evs.filter(e => e.end !== e.start || e.major).sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end));
+    const single = evs.filter(e => e.end === e.start && !e.major);
     // 何日も続く予定は、重ならない段に割り当てて帯にする
     const lanes = [];
     const bars = multi.map(e => {
@@ -478,8 +484,27 @@ footer #status{display:none}
       const vn = el('div', 'vn'); const dot = el('i'); dot.style.setProperty('--c', (SRC[e.s] || {}).color || '#adb5bd');
       vn.append(dot, el('span', '', e.venue || (SRC[e.s] || {}).name || ''));
       m.append(vn);
+      if (e.kisei) {   // 交通規制（全体の時間＋規制図）
+        const k = e.kisei, r = el('div', 'kz');
+        const jm = (k.jozenji || '').match(/^(\S*車線)\s+(.+)$/);
+        const jz = k.jozenji ? ' · ' + (jm ? `定禅寺通 ${jm[2]}（${jm[1]}）` : `定禅寺通 ${k.jozenji}`) : '';
+        r.append(el('b', '', '交通規制'), document.createTextNode(' ' + [k.area, k.time].filter(Boolean).join(' ') + jz));
+        if (k.url) {
+          const a = el('a', 'mapl', '規制図 ›');
+          a.href = k.url; a.target = '_blank'; a.rel = 'noopener';
+          a.addEventListener('click', ev => ev.stopPropagation());
+          r.append(' ', a);
+        }
+        m.append(r);
+      }
       li.append(tm, m);
       if (e.start !== e.end) li.append(el('span', 'pd', `${md(e.start)}〜${md(e.end)}`));
+      // 公式ページがある予定は、ここをタップすると開く（右端に小さな「›」）
+      if (e.url) {
+        li.classList.add('lk');
+        li.append(el('span', 'go', '›'));
+        li.addEventListener('click', () => window.open(e.url, '_blank', 'noopener'));
+      }
       ul.append(li);
     });
     box.append(ul);

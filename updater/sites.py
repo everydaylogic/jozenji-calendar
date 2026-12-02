@@ -593,6 +593,143 @@ def festivals(ctx: Ctx) -> tuple[list[dict], list[str], list[str]]:
     return found, notes, problems
 
 
+# ---------------------------------------------------------------- 交通規制のある大会と七夕（AIなし）
+# 仙台市のページに、開催日・市内の交通規制の時間・交通規制図（PDF）が文で載る。
+# 交通規制図の表に「定禅寺通」の行があれば（ハーフマラソン）、その規制車線と時間も添える。
+# 女子駅伝の規制図は地図だけで、どの道路のどちら側かは文から読めないので、全体の時間と規制図へのリンクだけにする。
+CITY = "https://www.city.sendai.jp"
+ROAD_EVENTS = [
+    {"key": "half", "title": "仙台国際ハーフマラソン", "months": (5,), "venue": "仙台市内（弘進ゴムアスリートパーク仙台 発着）",
+     "pages": lambda y: [f"{CITY}/sports-jigyo/event/{y - 1}.html", f"{CITY}/sports-jigyo/event/{y}.html"],
+     "official": "https://www.sendaihalf.com/"},
+    {"key": "univ", "title": "全日本大学女子駅伝", "months": (10,), "venue": "仙台市内（弘進ゴムアスリートパーク仙台 発着）",
+     "pages": lambda y: [f"{CITY}/sports-jigyo/calendar/morinomiyako{y}.html"],
+     "official": None},
+    {"key": "queens", "title": "クイーンズ駅伝in宮城", "months": (11,), "venue": "松島〜仙台市内（弘進ゴムアスリートパーク仙台 着）",
+     "pages": lambda y: [f"{CITY}/sports-jigyo/calendar/queens{y}.html"],
+     "official": None},
+]
+ROAD_WARN_FROM_DAY = 1   # 例年の月のこの日になっても開催日が読めなければ知らせる
+_JDATE = re.compile(r"(?:令和\s*(\d{1,2})|(20\d\d))\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*[（(]\s*([月火水木金土日])")
+_KISEI = re.compile(r"(\d{1,2})時(?:(\d{1,2})分)?から(\d{1,2})時(?:(\d{1,2})分)?(頃)?まで(?:交通規制|の?交通規制)")
+
+
+def _jdate(m) -> date | None:
+    reiwa, y4, mo, d, w = m.groups()
+    try:
+        x = date(int(y4) if y4 else 2018 + int(reiwa), int(mo), int(d))
+    except ValueError:
+        return None
+    return x if _WD[x.weekday()] == w else None
+
+
+def _pdf_jozenji(pdf: bytes) -> str:
+    """交通規制図の表から「定禅寺通」の行を探し、「両側全車線 9:45〜11:55」のように返す。なければ空。"""
+    import io
+    import pdfplumber
+    with pdfplumber.open(io.BytesIO(pdf)) as doc:
+        for page in doc.pages:
+            for table in page.extract_tables() or []:
+                for row in table:
+                    cells = [nf(c or "").replace("\n", " ") for c in row]
+                    # 地図の文字がまとめて入った大きなセルは除き、表の行（道路名のセルが短い）だけを見る
+                    if not any("定禅寺通" in c and len(c) < 80 for c in cells):
+                        continue
+                    joined = " ".join(cells)
+                    tm = re.search(r"(\d{1,2})\s*:\s*(\d{2})\s*(?:→|~|〜|-)\s*(\d{1,2})\s*:\s*(\d{2})", joined)
+                    lane = next((c.strip() for c in cells if "車線" in c and len(c) <= 20), "")
+                    if tm and lane:   # 規制車線の列がある表だけ（地図の文字を拾わないように）
+                        return f"{lane} {int(tm.group(1))}:{tm.group(2)}〜{int(tm.group(3))}:{tm.group(4)}"
+    return ""
+
+
+def parse_road_page(html: str, base: str, title: str, today: date, months: tuple = ()) -> list[dict]:
+    """市のページから、この大会の開催（日付・規制時間・規制図）を読む。今日以降のものだけ。"""
+    soup = BeautifulSoup(html, "html.parser")
+    t = nf(re.sub(r"\s+", " ", soup.get_text(" ")))
+    key = re.escape(nf(title)[:6])
+    out = []
+    for m in _JDATE.finditer(t):
+        near = t[max(0, m.start() - 160): m.end() + 120]
+        if not re.search(key, near):
+            continue
+        d = _jdate(m)
+        if not d or d < today or (months and d.month not in months):
+            continue
+        kz = _KISEI.search(t[m.end(): m.end() + 600])
+        kisei = {}
+        if kz:
+            h1, m1, h2, m2, about = kz.groups()
+            kisei = {"time": f"{int(h1)}:{int(m1 or 0):02d}〜{int(h2)}:{int(m2 or 0):02d}{'頃' if about else ''}",
+                     "area": "市内"}
+            a = next((a for a in soup.find_all("a", href=True)
+                      if "交通規制" in a.get_text() and a["href"].lower().endswith(".pdf")
+                      and (nf(title)[:4] in nf(a.get_text()) or len([x for x in soup.find_all("a", href=True)
+                                                                     if "交通規制" in x.get_text()]) == 1)), None)
+            if a:
+                kisei["url"] = urljoin(base, a["href"])
+        out.append({"date": d, "kisei": kisei})
+    # 同じ日が何度も出てきたら、規制の情報があるほうを使う
+    best = {}
+    for o in out:
+        if o["date"] not in best or (o["kisei"] and not best[o["date"]]["kisei"]):
+            best[o["date"]] = o
+    return sorted(best.values(), key=lambda o: o["date"])
+
+
+def tanabata(today: date) -> dict:
+    """仙台七夕まつり（毎年 8/6〜8/8）。終わったら翌年の分。"""
+    y = today.year if today <= date(today.year, 8, 8) else today.year + 1
+    return {"title": "仙台七夕まつり", "date_start": f"{y}-08-06", "date_end": f"{y}-08-08", "time": "",
+            "venue": "一番町・中央通りほか（仙台市中心部）", "url": "https://www.sendaitanabata.com/",
+            "note": "毎年8月6日〜8日", "big": True, "major": True}
+
+
+def road_events(ctx: Ctx) -> tuple[list[dict], list[str], list[str]]:
+    found, notes, problems = [tanabata(ctx.today)], [], []
+    for r in ROAD_EVENTS:
+        cands, pages = [], []
+        for y in (ctx.today.year, ctx.today.year + 1):
+            for u in r["pages"](y):
+                if u in pages:
+                    continue
+                pages.append(u)
+                try:
+                    resp = ctx.get(u, timeout=30)
+                except requests.HTTPError as e:   # まだページがない年は 404
+                    if e.response is None or e.response.status_code != 404:
+                        log.warning("road %s %s: %s", r["key"], u, e)
+                    continue
+                except Exception as e:  # noqa: BLE001
+                    log.warning("road %s %s: %s", r["key"], u, e)
+                    continue
+                for c in parse_road_page(resp.text, u, r["title"], ctx.today, r["months"]):
+                    c["page"] = u
+                    cands.append(c)
+        if cands:
+            # いちばん近い開催。同じ日なら規制の情報があるもの
+            c = sorted(cands, key=lambda c: (c["date"], not c["kisei"]))[0]
+            kisei = dict(c["kisei"])
+            if kisei.get("url"):
+                try:
+                    j = _pdf_jozenji(ctx.get(kisei["url"], timeout=60).content)
+                    if j:
+                        kisei["jozenji"] = j
+                except Exception as e:  # noqa: BLE001
+                    log.warning("road %s pdf: %s", r["key"], e)
+            ev = {"title": r["title"], "date_start": c["date"].isoformat(), "date_end": "", "time": "",
+                  "venue": r["venue"], "url": c["page"], "note": "仙台市の大会案内", "big": True, "major": True}
+            if kisei:
+                ev["kisei"] = kisei
+            found.append(ev)
+            continue
+        y = ctx.today.year if ctx.today.month <= r["months"][0] else ctx.today.year + 1
+        if ctx.today >= date(y, r["months"][0], ROAD_WARN_FROM_DAY) and ctx.today.month == r["months"][0]:
+            problems.append(f"{r['title']}の開催日を仙台市のページ（{r['pages'](y)[-1]}）から読み取れませんでした。"
+                            f"例年は{r['months'][0]}月です。ページがまだないか、書き方が変わった可能性があります")
+    return found, notes, problems
+
+
 # 光のページェント本体。公式サイトの概要ページの「開催期間」「点灯時間」「点灯区間」を、AIを使わずに読む。
 # 点灯時間は曜日や日で違う（例「日~木 /18:00~21:00 金・土 /18:00~22:00 ※12月24日(木)/18:00~22:00」）ので、日ごとの時間も持たせる。
 HIKAPE_URL = "https://sendaihikape.jp/overview/"
@@ -746,12 +883,21 @@ def kotodai(prev: dict, ctx: Ctx) -> dict:
             problems.append(f"光のページェントの開催期間・点灯時間を公式サイト（{HIKAPE_URL}）から読み取れませんでした。"
                             "市の公園の案内の時間で表示しています（公式と違うことがあります）")
     try:                                           # (d) 定禅寺通りの大きな祭り（公式サイト・AIなし）を先に入れる
-        fest, fnotes, problems = festivals(ctx)
+        fest, fnotes, fprob = festivals(ctx)
         big_new += fest
         notes += fnotes
+        problems += fprob
     except Exception as e:  # noqa: BLE001
         notes.append(f"祭りの公式サイトを読めませんでした（{type(e).__name__}）")
         log.warning("kotodai (d): %s", e)
+    try:                                           # (e) 交通規制のある大会（ハーフ・女子駅伝）と七夕
+        road, rnotes, rprob = road_events(ctx)
+        big_new += road
+        notes += rnotes
+        problems += rprob
+    except Exception as e:  # noqa: BLE001
+        notes.append(f"大会・七夕の情報を読めませんでした（{type(e).__name__}）")
+        log.warning("kotodai (e): %s", e)
     if ctx.today.month in (10, 11, 12):           # (b) 光のページェント
         try:
             text = ""

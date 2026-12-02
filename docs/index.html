@@ -53,6 +53,12 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px
 .badge{font-size:13px;font-weight:700;border-radius:4px;padding:2px 8px}
 .badge.clinic{background:var(--clinic-bg);color:var(--clinic-text);border:1px solid #2f5d3a}
 .badge.warn{color:var(--warn);border:1px solid #5c3d1e}
+/* 警報・注意報（タップで気象庁のページ） */
+a.badge{text-decoration:none}
+.badge.alert{color:#ffd43b;border:1px solid #6b5a12;background:rgba(255,212,59,.08)}
+.badge.alert.hi{color:#fff;background:#c92a2a;border-color:#c92a2a}
+[data-theme="light"] .badge.alert{color:#8a5a00;border-color:#ecd089;background:#fff8e1}
+[data-theme="light"] .badge.alert.hi{color:#fff;background:#c92a2a;border-color:#c92a2a}
 /* 天気（気象庁の予報。今日と明日） */
 .wx{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
 .wx:empty{display:none}
@@ -300,7 +306,7 @@ footer .thmenu{left:0;right:auto}
 :root{--major-bg:#2a2412;--major-line:#5e4b17;--major-text:#ffd24d}
 [data-theme="light"]{--major-bg:#fff5d6;--major-line:#ecd089;--major-text:#8a5a00}
 .majors{display:flex;flex-direction:column;gap:6px;flex:none}
-.major{display:flex;flex-direction:column;gap:2px;background:var(--major-bg);border:1px solid var(--major-line);border-radius:8px;padding:8px 12px}
+.major{display:flex;align-items:center;gap:6px;background:var(--major-bg);border:1px solid var(--major-line);border-radius:8px;padding:8px 12px}
 .major .mt{font-size:17px;line-height:1.3}
 .major .mt::before{content:"★ ";color:var(--major-text)}
 .major .ms{font-size:13px;color:var(--sub)}
@@ -308,6 +314,13 @@ footer .thmenu{left:0;right:auto}
 .major .nw{white-space:nowrap}
 .arow .when{white-space:nowrap;min-width:fit-content}
 .arow.amajor .name{font-weight:700;color:var(--text)}
+/* 公式ページへのリンク（カードごとタップ。右端に小さな「›」） */
+a.lk{color:inherit;text-decoration:none;-webkit-tap-highlight-color:rgba(127,127,127,.15);position:relative}
+a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size:20px;line-height:1;color:var(--muted)}
+.major .mb{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.major .mk{font-size:13px;color:var(--sub)}
+.major .mk b{color:var(--warn)}
+.major .mapl{color:var(--text);text-decoration:underline;text-underline-offset:2px;white-space:nowrap;padding:4px 0}
 .arow.amajor .name::before{content:"★ ";color:var(--major-text)}
 /* 祝日名 */
 .dayh .hol{font-size:12px;font-weight:400}
@@ -361,6 +374,22 @@ footer .thmenu{left:0;right:auto}
   const fixedNow = qs.get('now') ? new Date(qs.get('now') + '+09:00') : null;
   const dataUrl = qs.get('data') || DATA_URL;
   const wxUrl = qs.get('wx') || WX_URL;   // テスト用: ?wx=保存した予報.json
+
+  // 警報・注意報：気象庁の宮城県の発表（2026年5月からの新しい形式）。仙台市東部（中心部を含む）の分だけを見る
+  const ALERT_URL = qs.get('alerts') || 'https://www.jma.go.jp/bosai/warning/data/r8/040000.json';
+  const ALERT_AREA = '0410001';
+  const ALERT_PAGE = 'https://www.jma.go.jp/bosai/warning/#area_type=class20s&area_code=0410001';
+  // 出すもの：警報以上はすべて（海の波浪・高潮は除く）、注意報は大雨・大雪・強風・風雪・雷。数字が大きいほど重い
+  const ALERT_NAMES = {
+    '33': ['大雨特別警報', 4], '43': ['大雨危険警報', 3], '03': ['大雨警報', 2], '10': ['大雨注意報', 1],
+    '39': ['土砂災害特別警報', 4], '49': ['土砂災害危険警報', 3], '09': ['土砂災害警報', 2],
+    '35': ['暴風特別警報', 4], '05': ['暴風警報', 2], '15': ['強風注意報', 1],
+    '32': ['暴風雪特別警報', 4], '02': ['暴風雪警報', 2], '13': ['風雪注意報', 1],
+    '36': ['大雪特別警報', 4], '06': ['大雪警報', 2], '12': ['大雪注意報', 1],
+    '14': ['雷注意報', 1],
+  };
+  const ALERT_ON = ['発表', '継続', '警報から注意報', '特別警報から警報', '特別警報から注意報'];
+  let alerts = [];   // [[名前, 重さ], ...] 重い順
   const obsUrl = qs.get('obs');            // テスト用: ?obs=保存した観測.json
   // テスト用のパラメータは月間カレンダーへのリンクにも引き継ぐ
   if (fixedNow || qs.get('data')) document.getElementById('calbtn').href = 'calendar.html' + location.search;
@@ -512,7 +541,19 @@ footer .thmenu{left:0;right:auto}
     return { clinic, timed, ongoing };
   }
 
+  // 公式ページがある予定は、カードごとタップで開く（別の画面で開き、閉じると戻る）
+  function linkTo(node, url) {
+    if (!url) return node;
+    const a = el('a', node.className + ' lk');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    a.append(...node.childNodes);
+    a.append(el('span', 'go', '›'));
+    return a;
+  }
   function cardFor(item) {
+    return linkTo(cardBody(item), item.url);
+  }
+  function cardBody(item) {
     const c = el('div', 'card' + (item.past ? ' past' : '') + (item.now ? ' now' : ''));
     const t = el('div', 't');
     t.append(el('b', '', item.t ? hm(item.t) : '終日'));
@@ -540,6 +581,9 @@ footer .thmenu{left:0;right:auto}
     return c;
   }
   function rowFor(item) {
+    return linkTo(rowBody(item), item.url);
+  }
+  function rowBody(item) {
     const r = el('div', 'arow');
     r.append(el('span', 'when', item.t && item.t.end ? `${hm(item.t)}〜` : item.when), dot(item.color),
       el('span', 'name', item.title), el('span', 'vn', shortVenue(item.s, srcMap())));
@@ -618,6 +662,11 @@ footer .thmenu{left:0;right:auto}
     if (!data) badges.append(el('span', 'badge warn', '予定を読み込めません'));
     else if (fetchFailed) badges.append(el('span', 'badge warn', 'オフライン（前回のデータ）'));
     else if (stale) badges.append(el('span', 'badge warn', 'データが古くなっています'));
+    for (const [name, lv] of alerts) {
+      const a = el('a', `badge alert${lv >= 2 ? ' hi' : ''}`, name);
+      a.href = ALERT_PAGE; a.target = '_blank'; a.rel = 'noopener';
+      badges.append(a);
+    }
     badges.style.display = badges.children.length ? '' : 'none';
 
 
@@ -789,7 +838,28 @@ footer .thmenu{left:0;right:auto}
     box.append(a ? wxCell('今日', a, today, n) : el('div'), b ? wxCell('明日', b, today, n) : el('div'));
   }
 
+  async function loadAlerts() {
+    try {
+      const r = await fetch(ALERT_URL, { cache: 'no-cache' });
+      if (!r.ok) throw new Error(r.status);
+      const reports = await r.json();
+      const found = new Map();
+      for (const rep of Array.isArray(reports) ? reports : []) {
+        const items = ((rep.warning || {}).class20Items) || [];
+        for (const it of items) {
+          if (it.areaCode !== ALERT_AREA) continue;
+          for (const k of it.kinds || []) {
+            const def = ALERT_NAMES[k.code];
+            if (def && ALERT_ON.includes(k.status)) found.set(k.code, def);
+          }
+        }
+      }
+      alerts = [...found.values()].sort((a, b) => b[1] - a[1]);
+    } catch (_) { /* 取れないときは札を出さない（前の札は残す） */ }
+  }
+
   async function loadWx() {
+    await loadAlerts();
     try {
       const r = await fetch(wxUrl, { cache: 'no-cache' });
       if (!r.ok) throw new Error(r.status);
@@ -855,8 +925,9 @@ footer .thmenu{left:0;right:auto}
     const list = ((data && data.events) || []).filter(e => e.major && e.end >= today && e.start <= until)
       .sort((a, b) => a.start.localeCompare(b.start));
     for (const e of list) {
-      const b = el('div', 'major');
-      b.append(el('b', 'mt', e.title));
+      const b = el('div', 'major'), mb = el('div', 'mb');
+      b.append(mb);
+      mb.append(el('b', 'mt', e.title));
       const sub = el('span', 'ms');
       const wd = ds => WEEK[dowOfIso(ds)];
       const venue = venueShort(e.venue);
@@ -864,7 +935,7 @@ footer .thmenu{left:0;right:auto}
       if (e.start <= today) {
         const t = parseTime(timeOn(e, today));
         when = `今日 ${t ? `${hm(t)}${t.end ? '〜' + hm(t.end) : ''}` : ''}`.trim() + (t && /ページェント/.test(e.title) ? ' 点灯' : '');
-        rest.push(e.end === today ? '今日まで' : `${md(e.end)}（${wd(e.end)}）まで`);
+        if (e.end > e.start) rest.push(e.end === today ? '今日まで' : `${md(e.end)}（${wd(e.end)}）まで`);
       } else {
         const day = e.start === addDays(today, 1) ? '明日' : `${md(e.start)}（${wd(e.start)}）`;
         when = e.end > e.start ? `${day}から` : day;
@@ -873,10 +944,30 @@ footer .thmenu{left:0;right:auto}
       sub.append(el('b', 'mw', when));
       if (venue) rest.push(venue);
       rest.forEach(r => sub.append(document.createTextNode(' · '), el('span', 'nw', r)));
-      b.append(sub);
-      box.append(b);
+      mb.append(sub);
+      if (e.kisei) mb.append(kiseiLine(e.kisei));
+      box.append(e.url ? linkTo(b, e.url) : b);
     }
     box.style.display = list.length ? '' : 'none';
+  }
+
+  // 「両側全車線 9:45〜11:55」→「定禅寺通 9:45〜11:55（両側全車線）」
+  function jozenjiText(j) {
+    const m = j.match(/^(\S*車線)\s+(.+)$/);
+    return m ? `定禅寺通 ${m[2]}（${m[1]}）` : `定禅寺通 ${j}`;
+  }
+  // 交通規制の一行（全体の時間＋規制図。定禅寺通の規制が分かるときは添える）。規制図は別に開く
+  function kiseiLine(k) {
+    const r = el('span', 'mk');
+    r.append(el('b', '', '交通規制'), document.createTextNode(' ' + [k.area, k.time].filter(Boolean).join(' ')));
+    if (k.jozenji) r.append(document.createTextNode(' · ' + jozenjiText(k.jozenji)));
+    if (k.url) {
+      const a = el('a', 'mapl', '規制図 ›');
+      a.href = k.url; a.target = '_blank'; a.rel = 'noopener';
+      a.addEventListener('click', ev => ev.stopPropagation());
+      r.append(' ', a);
+    }
+    return r;
   }
 
   // これからの1週間（明日〜6日後）。日ごとに、その日に始まる予定を並べる
@@ -916,7 +1007,11 @@ footer .thmenu{left:0;right:auto}
       const list = data.events.filter(e => e.start === day && (S[e.s] || {}).kind !== 'clinic')
         .map(e => ({ e, t: parseTime(timeOn(e, day)) }))
         .sort((a, b) => (a.t ? mins(a.t) : -1) - (b.t ? mins(b.t) : -1));
-      if (!list.length) g.append(el('div', 'anone', '新しい予定なし'));
+      // 1週間の欄に並ぶのは、その日に始まる予定だけ。会期中の催しがあるかで文言を分ける
+      if (!list.length) {
+        const cont = data.events.some(e => e.start < day && day <= e.end && (S[e.s] || {}).kind !== 'clinic');
+        g.append(el('div', 'anone', cont ? '会期中の催しのみ' : '予定なし'));
+      }
       const rows = list.map(({ e, t }) => {
         const r = el('div', 'arow' + (e.major ? ' amajor' : ''));
         r.append(el('span', 'when', t ? hm(t) : e.end > e.start ? `〜${md(e.end)}` : '終日'),

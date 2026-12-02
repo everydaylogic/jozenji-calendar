@@ -94,6 +94,10 @@ def main():
                 "start": start.isoformat(),
                 "end": end.isoformat(),
             }
+            if ev.get("url"):            # 公式ページ（カードをタップすると開く）
+                item["url"] = ev["url"]
+            if ev.get("kisei"):          # 交通規制（全体の時間・規制図・定禅寺通の規制）
+                item["kisei"] = ev["kisei"]
             if ev.get("major"):          # 定禅寺通りの大きな祭り（今日の画面の上に目立たせて出す）
                 item["major"] = True
             if ev.get("day_times"):      # 日ごとに時間が違う催し（光のページェントの点灯時間など）
