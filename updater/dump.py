@@ -29,7 +29,16 @@ def main():
              ("hall_top.html", "https://miyagi-hall.jp/"),
              ("park.html", sites.PARK_URL),
              ("hikape_overview.html", "https://sendaihikape.jp/overview/"),
-             ("hikape_event.html", "https://sendaihikape.jp/event/")]
+             ("hikape_event.html", "https://sendaihikape.jp/event/"),
+             # 交通規制のある大会（ハーフマラソン・女子駅伝）と七夕
+             ("sports_2026.html", "https://www.city.sendai.jp/sports-jigyo/event/2026.html"),
+             ("sports_2027.html", "https://www.city.sendai.jp/sports-jigyo/event/2027.html"),
+             ("sendaihalf_top.html", "http://www.sendaihalf.com/"),
+             ("police_half_r8.pdf", "https://www.police.pref.miyagi.jp/kisei/pdf/sendaihalf(r8).pdf"),
+             ("morinomiyako2026.html", "https://www.city.sendai.jp/sports-jigyo/calendar/morinomiyako2026.html"),
+             ("queens2026.html", "https://www.city.sendai.jp/sports-jigyo/calendar/queens2026.html"),
+             ("morinomiyako2027.html", "https://www.city.sendai.jp/sports-jigyo/calendar/morinomiyako2027.html"),
+             ("tanabata_top.html", "https://www.sendaitanabata.com/")]
     for name, url in jobs:
         try:
             r = ctx.get(url)
