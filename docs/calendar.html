@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1115">
 <meta name="robots" content="noindex">
-<title>月間カレンダー</title>
+<title>月間カレンダー｜定禅寺カレンダー</title>
+<meta name="apple-mobile-web-app-title" content="定禅寺カレンダー">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <script>
@@ -89,6 +90,10 @@ body.night .wrap{opacity:.35}
 .bar.fp{margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0;box-shadow:none}
 .bar.tn{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
 .bar.out{opacity:.45}
+/* 定禅寺通りの大きな祭り（光のページェント・青葉まつり など）は太字に★ */
+.bar.major{font-weight:700}
+.bar.major span::before{content:"★"}
+.ev.major .ti::before{content:"★ ";color:#e0a800}
 .sg{display:flex;flex-wrap:wrap;gap:3px;padding:2px 4px 5px;align-content:flex-start}
 .sg.out{opacity:.45}
 .sg .row{display:inline-flex;align-items:center}
@@ -234,7 +239,9 @@ footer #status{display:none}
   const fixedNow = qs.get('now') ? new Date(qs.get('now') + '+09:00') : null;
   const dataUrl = qs.get('data') || DATA_URL;
   // 表示板（ホーム画面から全画面で開いたとき）かどうか
-  const kiosk = qs.has('kiosk') || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+  // 表示板として置くとき（URL に ?kiosk）だけ、触らなければ今日の画面に戻る。
+  // ホーム画面に追加して開いたスマホでは戻さない（見ている途中で勝手に戻らないように）
+  const kiosk = qs.has('kiosk');
   document.body.classList.toggle('kiosk', kiosk);
   // テスト用のパラメータは「今日」に戻るリンクにも引き継ぐ
   if (fixedNow || qs.get('data')) document.getElementById('back').href = './' + location.search;
@@ -313,7 +320,7 @@ footer #status{display:none}
     const slash = s.match(/(\d{1,2})[:：](\d{2})\s*[\/／]\s*(\d{1,2})[:：](\d{2})/);
     if (slash && kaien < 0) { main = { h: +slash[3], m: +slash[4] }; open = { h: +slash[1], m: +slash[2] }; label = '開演'; }
     const rng = s.match(/(\d{1,2})[:：](\d{2})\s*[〜~\-－ー]\s*(\d{1,2})[:：](\d{2})/);
-    if (rng) { main = { h: +rng[1], m: +rng[2] }; label = `〜${rng[3]}:${rng[4]}`; }
+    if (rng) { main = { h: +rng[1], m: +rng[2] }; label = `〜${hm({ h: +rng[3], m: +rng[4] })}`; }
     if (open && open.h * 60 + open.m >= main.h * 60 + main.m) open = null;
     const multi = (s.match(/[①②③④]/g) || []).length;
     if (multi > 1) label = `ほか${multi - 1}回`;
@@ -321,6 +328,7 @@ footer #status{display:none}
   }
 
   let data = null, SRC = {}, months = [], ym = '', sel = '', today = '';
+  const hm = t => t.h >= 24 ? `深夜${t.h - 24}:${pad(t.m)}` : `${t.h}:${pad(t.m)}`;   // 26:00 → 深夜2:00
 
   // 健診：女性・男性ごとに、午前・午後をやっているか（土曜は午前のみ）。予定表にない日は null
   function clinicDay(ds) {
@@ -389,7 +397,7 @@ footer #status{display:none}
       w.append(h);
     });
     bars.forEach(({ e, s, t, lane }) => {
-      const b = el('div', `bar${e.start < ws ? ' fp' : ''}${e.end > we ? ' tn' : ''}${days[s].out && days[t].out ? ' out' : ''}`);
+      const b = el('div', `bar${e.major ? ' major' : ''}${e.start < ws ? ' fp' : ''}${e.end > we ? ' tn' : ''}${days[s].out && days[t].out ? ' out' : ''}`);
       b.style.gridColumn = `${s + 1} / ${t + 2}`; b.style.gridRow = lane + 2;
       const col = (SRC[e.s] || {}).color || '#adb5bd';
       b.style.setProperty('--c', col);
@@ -454,15 +462,16 @@ footer #status{display:none}
       else k.forEach((f, i) => { const [cls, word] = clinicWord(f); const s = el('span', 'f', floorName(i)); s.append(el('b', cls, word)); c.append(s); });
       box.append(c);
     }
-    const list = evOn(sel).map(e => ({ e, t: e.start === e.end ? parseTime(e.time) : null }))
+    // 日ごとに時間が違う催し（光のページェントの点灯時間など）は、その日の時間を出す
+    const list = evOn(sel).map(e => ({ e, t: e.dt && e.dt[sel] ? parseTime(e.dt[sel]) : e.start === e.end ? parseTime(e.time) : null }))
       .sort((a, b) => (a.e.start === a.e.end ? 0 : 1) - (b.e.start === b.e.end ? 0 : 1)
         || (a.t ? a.t.h * 60 + a.t.m : 9999) - (b.t ? b.t.h * 60 + b.t.m : 9999));
     if (!list.length) { box.append(el('p', 'none', 'この日のイベントはありません')); return; }
     const ul = el('ul', 'evs');
     list.forEach(({ e, t }) => {
-      const li = el('li', 'ev');
+      const li = el('li', 'ev' + (e.major ? ' major' : ''));
       const tm = el('div', 'tm');
-      if (t) { tm.append(el('b', '', `${t.h}:${pad(t.m)}`)); if (t.label) tm.append(el('span', '', t.label)); if (t.open) tm.append(el('span', 'op', `開場 ${t.open.h}:${pad(t.open.m)}`)); }
+      if (t) { tm.append(el('b', '', hm(t))); if (t.label) tm.append(el('span', '', t.label)); if (t.open) tm.append(el('span', 'op', `開場 ${hm(t.open)}`)); }
       else tm.append(el('b', '', e.start === e.end ? '終日' : '会期中'));
       const m = el('div', 'm');
       m.append(el('div', 'ti', e.title));

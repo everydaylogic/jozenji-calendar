@@ -86,14 +86,19 @@ def main():
             end = parse_date(ev.get("date_end")) or start
             if end < window_start or start > window_end:
                 continue
-            events.append({
+            item = {
                 "s": sid,
                 "title": (ev.get("title") or "").strip(),
                 "venue": (ev.get("venue") or "").strip(),
                 "time": (ev.get("time") or "").strip(),
                 "start": start.isoformat(),
                 "end": end.isoformat(),
-            })
+            }
+            if ev.get("major"):          # 定禅寺通りの大きな祭り（今日の画面の上に目立たせて出す）
+                item["major"] = True
+            if ev.get("day_times"):      # 日ごとに時間が違う催し（光のページェントの点灯時間など）
+                item["dt"] = ev["day_times"]
+            events.append(item)
 
     # 健診：フロアごとの日別の状態（open=終日 / pm_closed=午前のみ / closed=休診）
     clinic = None

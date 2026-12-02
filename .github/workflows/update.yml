@@ -36,9 +36,9 @@ jobs:
       OLLAMA_MODEL: ${{ inputs.model || 'qwen3:8b' }}
       OLLAMA_MODELS: ${{ github.workspace }}/../ollama-models
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -47,7 +47,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: モデルのキャッシュ
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ${{ github.workspace }}/../ollama-models
           key: ollama-${{ env.OLLAMA_MODEL }}
@@ -80,7 +80,7 @@ jobs:
 
       - name: 記録を残す
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: logs
           path: |
@@ -96,7 +96,7 @@ jobs:
             echo "変更なし"
           else
             git commit -m "events.json を更新（$(TZ=Asia/Tokyo date +%F)）"
-            # 天気予報の更新が途中で入っていることがあるので、取り込んでから送る
+            # 手で動かした別の更新などが途中で入っていることがあるので、取り込んでから送る
             for i in 1 2 3; do git pull -q --rebase && git push && break; sleep 10; done
           fi
 

@@ -100,6 +100,73 @@ def same_event(a: dict, b: dict) -> bool:
     return SequenceMatcher(None, ka, kb).ratio() >= 0.6
 
 
+# 題名に付いてくるページの見出し（例「開催概要|サロン・デュ・ショコラ 2027」の「開催概要」）
+_TITLE_LABELS = {"開催概要", "概要", "イベント", "イベント情報", "お知らせ", "ご案内", "詳細", "催事", "催物"}
+
+
+def clean_title(t: str) -> str:
+    parts = [p.strip() for p in re.split(r"\s*[|｜]\s*", t or "") if p.strip()]
+    kept = [p for p in parts if p not in _TITLE_LABELS]
+    return " ".join(kept or parts)
+
+
+_MD = re.compile(r"(\d{1,2})\s*[/月]\s*(\d{1,2})(?!\d)\s*日?")
+_HMR = re.compile(r"\d{1,2}:\d{2}\s*[〜~～\-－]\s*\d{1,2}:\d{2}")
+
+
+def split_listed_days(e: dict) -> list[dict]:
+    """会期が3日以上で、time に開催日が飛び飛びに書かれている催し
+    （例「アカペラコンサート：12/12（土）、12/13（日）；ダンスイベント：12/19（土）、12/20（日）」）を、
+    続いている日ごとの催しに分ける。書かれた日がすべて会期の中にあり、初日を含むときだけ分ける。"""
+    try:
+        ds, de = date.fromisoformat(e["date_start"]), date.fromisoformat(end_of(e))
+    except (KeyError, ValueError):
+        return [e]
+    span = (de - ds).days + 1
+    text = nf(e.get("time") or "")
+    if span < 3 or e.get("day_times") or not text:
+        return [e]
+    found = set()
+    for m in _MD.finditer(text):
+        mo, d = int(m.group(1)), int(m.group(2))
+        for y in {ds.year, de.year}:
+            try:
+                x = date(y, mo, d)
+            except ValueError:
+                continue
+            if ds <= x <= de:
+                found.add(x)
+                break
+        else:
+            return [e]                      # 会期の外の日付があれば、読み違いを避けて分けない
+    if len(found) < 2 or ds not in found or len(found) >= span:
+        return [e]
+    days = sorted(found)
+    runs, cur = [], [days[0]]
+    for x in days[1:]:
+        if (x - cur[-1]).days == 1:
+            cur.append(x)
+        else:
+            runs.append(cur)
+            cur = [x]
+    runs.append(cur)
+    segs = [g.strip() for g in re.split(r"[;；]|\s{2,}", text) if g.strip()]
+    out = []
+    for run in runs:
+        seg = next((g for g in segs if any(
+            (int(m.group(1)), int(m.group(2))) == (run[0].month, run[0].day) for m in _MD.finditer(g))), "")
+        m0 = _MD.search(seg)
+        label = re.sub(r"[\s:：、,]+$", "", seg[:m0.start()]).strip() if m0 else ""
+        if re.search(r"\d", label):
+            label = ""
+        tm = _HMR.search(seg) or (_HMR.search(text) if len(_HMR.findall(text)) == 1 else None)
+        out.append({**e, "title": f"{e['title']}（{label}）" if label else e["title"],
+                    "date_start": run[0].isoformat(),
+                    "date_end": run[-1].isoformat() if len(run) > 1 else "",
+                    "time": tm.group(0) if tm else ""})
+    return out
+
+
 def from_llm(ev: dict, **extra) -> dict:
     out = {"title": re.sub(r"^[●○◆◇■□・★☆\s]+", "", nf(ev["title"])), "date_start": ev["date_start"],
            "date_end": ev.get("date_end") or "", "time": ev.get("time") or "",
@@ -371,7 +438,7 @@ def mitsukoshi(prev: dict, ctx: Ctx) -> dict:
             if not ds:
                 continue
             t = (e.get("dateTo") or "")[11:16]
-            ev_a.append({"title": nf(e.get("navTitle")), "date_start": ds,
+            ev_a.append({"title": clean_title(nf(e.get("navTitle"))), "date_start": ds,
                          "date_end": de if de and de != ds else "",
                          "time": (f"最終日は{t}まで" if de != ds else f"{t}まで") if t else "",
                          "venue": nf(e.get("location")) or MK_VENUE,
@@ -510,7 +577,8 @@ def festivals(ctx: Ctx) -> tuple[list[dict], list[str], list[str]]:
             # 会期（2日以上）として書かれたものを優先し、次に多く書かれているもの、同じなら早いもの
             best = sorted(set(cands), key=lambda c: (c[1] == "", -cands.count(c), c[0]))[0]
             found.append({"title": f["title"], "date_start": best[0], "date_end": best[1], "time": "",
-                          "venue": f["venue"], "url": f["urls"][0], "note": "公式サイトの開催日", "big": True})
+                          "venue": f["venue"], "url": f["urls"][0], "note": "公式サイトの開催日", "big": True,
+                          "major": True})
             continue
         if errs == len(f["urls"]):
             notes.append(f"{f['title']}の公式サイトを読めませんでした")
@@ -521,6 +589,91 @@ def festivals(ctx: Ctx) -> tuple[list[dict], list[str], list[str]]:
             problems.append(f"{f['title']}の開催日を公式サイト（{f['urls'][0]}）から読み取れませんでした。"
                             f"例年は{f['months'][0]}月です。発表がまだか、サイトの書き方が変わった可能性があります")
     return found, notes, problems
+
+
+# 光のページェント本体。公式サイトの概要ページの「開催期間」「点灯時間」「点灯区間」を、AIを使わずに読む。
+# 点灯時間は曜日や日で違う（例「日~木 /18:00~21:00 金・土 /18:00~22:00 ※12月24日(木)/18:00~22:00」）ので、日ごとの時間も持たせる。
+HIKAPE_URL = "https://sendaihikape.jp/overview/"
+_DASH = "[~〜～\\-－–—]"
+
+
+def _wd_set(label: str) -> set[int]:
+    """「日~木」「金・土」「月曜日~木曜日」を曜日の番号（月=0）の集合にする。読めなければ空。"""
+    s = re.sub(r"曜日?", "", label)
+    out: set[int] = set()
+    for part in re.split(r"[・、,]", s):
+        m = re.fullmatch(rf"\s*([月火水木金土日])\s*(?:{_DASH}\s*([月火水木金土日]))?\s*", part)
+        if not m:
+            return set()
+        a = _WD.index(m.group(1))
+        b = _WD.index(m.group(2)) if m.group(2) else a
+        while True:
+            out.add(a)
+            if a == b:
+                break
+            a = (a + 1) % 7
+    return out
+
+
+def parse_hikape(text: str, today: date) -> dict | None:
+    t = nf(re.sub(r"\s+", " ", text))
+    m = re.search(rf"開催期間\s*(\d{{1,2}})月(\d{{1,2}})日\s*\(([月火水木金土日])\)\s*{_DASH}\s*"
+                  rf"(?:(\d{{1,2}})月)?(\d{{1,2}})日\s*\(([月火水木金土日])\)", t)
+    if not m:
+        return None
+    mo1, d1, w1, mo2, d2, w2 = m.groups()
+    start = end = None
+    for y in (today.year, today.year + 1):
+        try:
+            s0 = date(y, int(mo1), int(d1))
+            e0 = date(y + (int(mo2 or mo1) < int(mo1)), int(mo2 or mo1), int(d2))
+        except ValueError:
+            continue
+        if _WD[s0.weekday()] == w1 and _WD[e0.weekday()] == w2 and 0 < (e0 - s0).days <= 45:
+            start, end = s0, e0
+            break
+    if not start or end < today:
+        return None
+    hm = re.search(r"点灯時間(.*?)(?:点灯区間|$)", t[m.end():m.end() + 500])
+    hours = hm.group(1) if hm else ""
+    rules, special, summary, prev_end = [], {}, [], 0
+    for r in re.finditer(rf"(\d{{1,2}}:\d{{2}})\s*{_DASH}\s*(\d{{1,2}}:\d{{2}})", hours):
+        rng = f"{r.group(1)}〜{r.group(2)}"
+        label = re.sub(r"^[\s※/／:：]+|[\s※/／:：]+$", "", hours[prev_end:r.start()])
+        prev_end = r.end()
+        dm = re.findall(r"(?:(\d{1,2})月)?(\d{1,2})日", label)
+        if dm:
+            for mo, d in dm:
+                try:
+                    x = date(start.year, int(mo or start.month), int(d))
+                except ValueError:
+                    continue
+                if start <= x <= end:
+                    special[x] = rng
+                    summary.append(f"{x.month}/{x.day} {rng}")
+        elif not label:
+            rules.append(({0, 1, 2, 3, 4, 5, 6}, rng))
+            summary.append(rng)
+        elif _wd_set(label):
+            rules.append((_wd_set(label), rng))
+            summary.append(f"{re.sub(_DASH, '〜', label).replace(' ', '')} {rng}")
+    day_times = {}
+    x = start
+    while x <= end:
+        tm = special.get(x) or next((rng for wds, rng in rules if x.weekday() in wds), "")
+        if tm:
+            day_times[x.isoformat()] = tm
+        x += timedelta(days=1)
+    vm = re.search(r"点灯区間\s*([^()]{1,20})\(([^)]{1,80})\)", t[m.end():m.end() + 800])
+    if vm:
+        inner = re.sub(r"\s*(?:東側|西側|北側|南側)\s*[:：]\s*", "", vm.group(2))
+        inner = re.sub(rf"\s*{_DASH}\s*", "〜", inner).strip()
+        venue = f"{vm.group(1).strip()}（{inner}）"
+    else:
+        venue = "定禅寺通"
+    return {"title": "SENDAI光のページェント", "date_start": start.isoformat(), "date_end": end.isoformat(),
+            "time": "／".join(summary), "venue": venue, "url": HIKAPE_URL,
+            "note": "公式サイトの開催期間・点灯時間", "big": True, "major": True, "day_times": day_times}
 
 
 def _hm(t: str) -> str:
@@ -577,6 +730,19 @@ def kotodai(prev: dict, ctx: Ctx) -> dict:
     regular = table + [e for e in prev_ev if not e.get("big") and e["date_start"] < tmin]
 
     big_new, problems = [], []
+    hikape = None
+    if ctx.today.month in (10, 11, 12):           # (b0) 光のページェント本体（公式サイト・AIなし）
+        try:
+            hikape = parse_hikape(BeautifulSoup(ctx.get(HIKAPE_URL).text, "html.parser").get_text(" "), ctx.today)
+        except Exception as e:  # noqa: BLE001
+            log.warning("kotodai (b0): %s", e)
+        if hikape:
+            big_new.append(hikape)
+            # 市の公園の表にも本体が載るが、点灯時間・場所が公式と違う（勾当台公園のスターライトキャッスルの分）ので使わない
+            regular = [r for r in regular if "ページェント" not in r["title"]]
+        elif ctx.today.month == 11 or (ctx.today.month == 12 and ctx.today.day <= 20):
+            problems.append(f"光のページェントの開催期間・点灯時間を公式サイト（{HIKAPE_URL}）から読み取れませんでした。"
+                            "市の公園の案内の時間で表示しています（公式と違うことがあります）")
     try:                                           # (d) 定禅寺通りの大きな祭り（公式サイト・AIなし）を先に入れる
         fest, fnotes, problems = festivals(ctx)
         big_new += fest
@@ -593,6 +759,8 @@ def kotodai(prev: dict, ctx: Ctx) -> dict:
                                  name="SENDAI光のページェント", venue="", hint=HIKAPE_HINT):
                 t = ev["title"]
                 if re.search(r"募金|クラウド|写真|SNS|配布|カウントダウン|マーケット", t):
+                    continue
+                if hikape and "ページェント" in t and "点灯式" not in t:   # 本体は公式の読み取り（b0）を使う
                     continue
                 if "ページェント" not in t and "点灯式" not in t and "勾当台" not in (ev.get("venue") or ""):
                     continue
@@ -635,28 +803,51 @@ def kotodai(prev: dict, ctx: Ctx) -> dict:
 
 
 # ---------------------------------------------------------------- 一番町健診クリニック
+CLINIC_WARN_DAYS = 21   # 年間スケジュールの終わりの何日前から、新年度のPDFが出ていなければ知らせるか
+
+
+def _clinic_pdf_rank(u: str) -> tuple:
+    """PDFのURL（例 calendar_r8_2026.pdf）から新しさの順を作る。西暦、なければ令和の数字で比べる。"""
+    years = [int(y) for y in re.findall(r"(20\d\d)", u)]
+    reiwa = [int(r) for r in re.findall(r"[_/-]r(\d{1,2})[_.-]", u.lower())]
+    return (max(years, default=0), max(reiwa, default=0))
+
+
 def morisanho(prev: dict, ctx: Ctx) -> dict:
     cal_path = ROOT / "data" / "clinic_calendar.json"
     cal = json.loads(cal_path.read_text(encoding="utf-8")) if cal_path.exists() else {}
     html = ctx.get("https://morisanho.or.jp/").text
     links = [urljoin("https://morisanho.or.jp/", h)
              for h in re.findall(r'href="([^"]*calendar[^"]*\.pdf)"', html, flags=re.I)]
-    msg = ""
+    # 年度の替わり目には新旧のPDFが並ぶことがあるので、いちばん新しいものを使う
+    links = sorted(dict.fromkeys(links), key=_clinic_pdf_rank, reverse=True)
+    msg, problems = "", []
     if not links:
         msg = "サイト上で年間スケジュールPDFが見つかりませんでした"
-    elif cal.get("pdf_url") not in links or not cal.get("floors"):
+        problems.append(msg + "。サイトの作りが変わった可能性があります（今は前に読んだ予定で表示しています）")
+    elif links[0] != cal.get("pdf_url") or not cal.get("floors"):
         try:
             new = clinic_pdf.parse(ctx.get(links[0]).content)
+            old_end = (cal.get("period") or ["", ""])[1]
+            if old_end and new.get("period") and new["period"][1] < old_end:
+                raise ValueError(f"前の年度（〜{old_end}）より古い期間（〜{new['period'][1]}）でした")
             cal = {"name": "一番町健診クリニック", "pdf_url": links[0],
                    "page_url": "https://morisanho.or.jp/#schedule", **new}
             cal_path.write_text(json.dumps(cal, ensure_ascii=False), encoding="utf-8")
             msg = f"{new['fiscal_year']}年度の年間スケジュールに更新しました"
         except Exception as e:  # noqa: BLE001
             msg = f"新しい年間スケジュールを読み取れませんでした（{e}）"
+            problems.append(f"{msg}。PDF：{links[0]}。表の作りが変わった可能性があります")
     period = cal.get("period") or []
-    if period and ctx.today.isoformat() > period[1] and not msg:
-        msg = "登録済みの年間スケジュールの期間が終わりました。新しいPDFが出たら自動で読み込みます"
-    return {"events": [], "message": msg}
+    if period:
+        left = (date.fromisoformat(period[1]) - ctx.today).days
+        if left < 0:
+            problems.append(f"健診の年間スケジュールが {period[1]} で終わっていて、新しい年度の予定がありません。"
+                            "画面に健診が出ていません。新しいPDFが出たら自動で読み込みます")
+        elif left <= CLINIC_WARN_DAYS:
+            problems.append(f"健診の年間スケジュールが {period[1]} で終わります（あと{left}日）。"
+                            "新しい年度のPDFがまだサイトにありません。出たら自動で読み込みます")
+    return {"events": [], "message": msg, "problems": problems}
 
 
 SITES = {

@@ -1,5 +1,5 @@
 // ネットを優先し、つながらないときだけ前回の内容を使う
-const CACHE = 'jozenji-display-v2';
+const CACHE = 'jozenji-calendar-v3';
 const SHELL = ['./', 'index.html', 'calendar.html', 'manifest.webmanifest', 'icon-192.png'];
 
 self.addEventListener('install', e => {

@@ -51,6 +51,8 @@ def ollama_cfg() -> dict:
 
 def finalize(events: list[dict], prev: list[dict], ctx) -> list[dict]:
     ms = ctx.month_start.isoformat()
+    # 飛び飛びの開催日が time に書かれた催しは、続いている日ごとに分ける（会期の帯が開催のない日にかからないように）
+    events = [x for e in events for x in sites.split_listed_days(e)]
     seen, out = set(), []
     prev_keys = {(e.get("title"), e.get("date_start")) for e in prev}
     for e in events:
