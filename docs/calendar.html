@@ -324,7 +324,7 @@ footer #status{display:none}
     else if (kaien >= 0) label = '開演';
     const slash = s.match(/(\d{1,2})[:：](\d{2})\s*[\/／]\s*(\d{1,2})[:：](\d{2})/);
     if (slash && kaien < 0) { main = { h: +slash[3], m: +slash[4] }; open = { h: +slash[1], m: +slash[2] }; label = '開演'; }
-    const rng = s.match(/(\d{1,2})[:：](\d{2})\s*[〜~\-－ー]\s*(\d{1,2})[:：](\d{2})/);
+    const rng = s.match(/(\d{1,2})[:：](\d{2})\s*[〜～~\-－ー–—]\s*(\d{1,2})[:：](\d{2})/);
     if (rng) { main = { h: +rng[1], m: +rng[2] }; label = `〜${hm({ h: +rng[3], m: +rng[4] })}`; }
     if (open && open.h * 60 + open.m >= main.h * 60 + main.m) open = null;
     const multi = (s.match(/[①②③④]/g) || []).length;

@@ -500,7 +500,7 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
     // Rensa の「開場 / 開演」形式（例: 17:00 / 18:00）は後ろが開演
     const slash = s.match(/(\d{1,2})[:：](\d{2})\s*[\/／]\s*(\d{1,2})[:：](\d{2})/);
     if (slash && kaien < 0) { main = { h: +slash[3], m: +slash[4] }; open = { h: +slash[1], m: +slash[2] }; label = '開演'; }
-    const rng = s.match(/(\d{1,2})[:：](\d{2})\s*[〜~\-－ー]\s*(\d{1,2})[:：](\d{2})/);
+    const rng = s.match(/(\d{1,2})[:：](\d{2})\s*[〜～~\-－ー–—]\s*(\d{1,2})[:：](\d{2})/);
     if (rng) { main = { h: +rng[1], m: +rng[2] }; end = { h: +rng[3], m: +rng[4] }; label = `〜${hm(end)}`; }
     if (open && open.h * 60 + open.m >= main.h * 60 + main.m) open = null;   // 開演より後の「開場」は取り違えなので出さない
     const multi = (s.match(/[①②③④]/g) || []).length;
@@ -543,9 +543,10 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
       if (!t || t.h < 24) continue;
       const src = S[e.s] || { color: '#adb5bd', kind: 'event', name: e.s };
       const now2 = nowMin + 1440;
-      const endMin = t.end ? mins(t.end) : mins(t) + 150;
+      // 終わりの時刻が書いてあるときだけ「開催中」「終了」を付ける（推測の終わり時刻は出さない）
+      const endMin = t.end ? mins(t.end) : null;
       timed.push({ ...e, color: src.color, srcName: src.name, t, late: true,
-                   past: now2 > endMin, now: now2 <= endMin && now2 >= mins(t) });
+                   past: endMin !== null && now2 > endMin, now: endMin !== null && now2 <= endMin && now2 >= mins(t) });
     }
     for (const e of evs) {
       if (!(e.start <= today && today <= e.end) || e.major) continue;
@@ -559,9 +560,10 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
       const t = parseTime(timeOn(e, today));
       if (e.start === e.end) {
         item.t = t;
-        if (t) {
-          // 終わりの時刻がないものは、始まってから2時間半で終わったとみなす
-          const endMin = t.end ? mins(t.end) : mins(t) + 150;
+        if (t && t.end) {
+          // 終わりの時刻が書いてあるときだけ「開催中」「終了」を付ける。
+          // 開始の時刻しかない公演（ホール・Rensa など）は、推測した終わり時刻を終演と誤解されないよう何も付けない
+          const endMin = mins(t.end);
           item.past = nowMin > endMin;
           item.now = !item.past && nowMin >= mins(t);
         }
