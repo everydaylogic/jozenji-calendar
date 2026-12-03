@@ -46,7 +46,7 @@
    "time": "17:40～18:00",
    "venue": "定禅寺通緑道（せんだいメディアテーク前）",
    "url": "https://sendaihikape.jp/overview/",
-   "note": "点灯式。主催：一般財団法人SENDAI光のページェント",
+   "note": "点灯式。主催：SENDAI光のページェント実行委員会",
    "big": true,
    "is_new": false
   },
@@ -62,35 +62,46 @@
    "is_new": false
   },
   {
+   "title": "伊東洋平コンサート",
+   "date_start": "2026-12-05",
+   "date_end": "",
+   "time": "19:00～19:40",
+   "venue": "勾当台公園ビックテント",
+   "url": "https://sendaihikape.jp/overview/",
+   "note": "コンサート",
+   "big": true,
+   "is_new": true
+  },
+  {
    "title": "陸上自衛隊東北方面音楽隊コンサート",
    "date_start": "2026-12-05",
    "date_end": "",
    "time": "18:00～18:40",
    "venue": "勾当台公園ビックテント",
    "url": "https://sendaihikape.jp/overview/",
-   "note": "コンサート。主催：一般財団法人SENDAI光のページェント",
+   "note": "陸上自衛隊東北方面音楽隊。主催：SENDAI光のページェント実行委員会",
    "big": true,
    "is_new": false
   },
   {
-   "title": "STARLIGHT☆ECHOES",
+   "title": "STARLIGHT☆ECHOES（アカペラコンサート）",
    "date_start": "2026-12-12",
    "date_end": "2026-12-13",
    "time": "",
    "venue": "勾当台公園ビックテント",
    "url": "https://sendaihikape.jp/overview/",
-   "note": "アカペラコンサート、ダンスイベント",
+   "note": "コンサート",
    "big": true,
    "is_new": false
   },
   {
-   "title": "STARLIGHT☆ECHOES",
+   "title": "STARLIGHT☆ECHOES（ダンスイベント）",
    "date_start": "2026-12-19",
    "date_end": "2026-12-20",
    "time": "",
    "venue": "勾当台公園ビックテント",
    "url": "https://sendaihikape.jp/overview/",
-   "note": "アカペラコンサート、ダンスイベント",
+   "note": "コンサート",
    "big": true,
    "is_new": false
   },
@@ -117,6 +128,18 @@
    "venue": "勾当台公園"
   },
   {
+   "title": "仙台国際ハーフマラソン",
+   "date_start": "2027-05-09",
+   "date_end": "",
+   "time": "",
+   "venue": "仙台市内（弘進ゴムアスリートパーク仙台 発着）",
+   "url": "https://www.city.sendai.jp/sports-jigyo/event/2026.html",
+   "note": "仙台市の大会案内",
+   "big": true,
+   "major": true,
+   "is_new": true
+  },
+  {
    "title": "仙台・青葉まつり",
    "date_start": "2027-05-15",
    "date_end": "2027-05-16",
@@ -127,11 +150,23 @@
    "big": true,
    "major": true,
    "is_new": false
+  },
+  {
+   "title": "仙台七夕まつり",
+   "date_start": "2027-08-06",
+   "date_end": "2027-08-08",
+   "time": "",
+   "venue": "一番町・中央通りほか（仙台市中心部）",
+   "url": "https://www.sendaitanabata.com/",
+   "note": "毎年8月6日〜8日",
+   "big": true,
+   "major": true,
+   "is_new": true
   }
  ],
- "fetched_at": "2026-12-02T14:36:34+09:00",
+ "fetched_at": "2026-12-03T08:40:20+09:00",
  "kind": "park",
- "last_ok_at": "2026-12-02T14:36:34+09:00",
+ "last_ok_at": "2026-12-03T08:40:20+09:00",
  "message": "",
  "name": "勾当台公園",
  "ok": true,
