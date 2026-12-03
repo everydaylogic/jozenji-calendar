@@ -324,6 +324,42 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
 .arow.amajor .name::before{content:"★ ";color:var(--major-text)}
 /* 祝日名 */
 .dayh .hol{font-size:12px;font-weight:400}
+/* ---- スマホ・タブレットで見る前提の見た目（2026-12） ---- */
+/* 見出しを強く */
+.sech{font-size:18px;color:var(--text);font-weight:800;margin-top:6px}
+/* 警報・注意報は気象庁の色：注意報＝黄、警報＝赤、危険警報＝紫、特別警報＝黒（どれも塗りつぶしの札） */
+.badge.alert,[data-theme="light"] .badge.alert{color:#1b1b1b;background:#f5c400;border-color:#f5c400;font-weight:700}
+.badge.alert.hi,[data-theme="light"] .badge.alert.hi{color:#fff;background:#c92a2a;border-color:#c92a2a}
+.badge.alert.l4,[data-theme="light"] .badge.alert.l4{color:#fff;background:#8e3fc6;border-color:#8e3fc6}
+.badge.alert.l5,[data-theme="light"] .badge.alert.l5{color:#fff;background:#111;border-color:#888}
+/* 大きな祭り・大会の帯は青（注意報の黄色と分ける） */
+:root{--major-bg:#16233d;--major-line:#2e4677;--major-text:#8db4ff}
+[data-theme="light"]{--major-bg:#eaf1ff;--major-line:#bcd0f7;--major-text:#2456c9}
+/* 会期中も1枚の板に */
+.page>.og{background:var(--card);padding-left:12px;padding-right:10px}
+.page>.og-h{border-radius:12px 12px 0 0;padding-top:10px;padding-bottom:2px;margin:6px 0 0;font-size:14px;font-weight:700;color:var(--sub)}
+.page>.og+.og{margin-top:-8px}
+.page>.og-last,.page>.og:last-child{border-radius:0 0 12px 12px;padding-bottom:8px}
+.page>.og-h:last-child{border-radius:12px;padding-bottom:8px}
+[data-theme="light"] .page>.og{box-shadow:0 1px 2px rgba(0,0,0,.06)}
+/* 1週間を1枚の板に（タブレット横は元から板） */
+#ahead{background:var(--card);border-radius:12px;padding:10px 12px 12px;margin-top:18px}
+[data-theme="light"] #ahead{box-shadow:0 1px 3px rgba(0,0,0,.08)}
+@media (orientation:landscape) and (min-height:521px){ #ahead{margin-top:0;padding:12px 16px} }
+@media (orientation:landscape) and (max-height:520px){ #ahead{margin-top:0} }
+#ahead>.sech{margin:2px 0 6px}
+#ahead>.sech::after{display:none}
+/* ダーク：板を一段明るく＋1週間の板に縁 */
+:root:not([data-theme="light"]) #ahead,:root:not([data-theme="light"]) .page>.og,:root:not([data-theme="light"]) .card{background:#1f232b}
+:root:not([data-theme="light"]) #ahead{border:1px solid #343a45}
+/* 1週間：日付を薄い帯に、予定の行は段下げ。明日の予定は細字（太字は日付の見出しだけ） */
+:root{--dayband:#2a2f39} [data-theme="light"]{--dayband:#eef1f5}
+#ahead .dayh{background:var(--dayband);border-bottom:none;border-radius:6px;padding:5px 8px;margin-top:8px}
+#ahead .dayg.tmr .dayh{margin-top:2px}
+#ahead .dayg>.arow,#ahead .dayg>a.arow{margin-left:14px}
+#ahead .anone{padding-left:85px}
+#ahead .dayg.tmr .arow .when,#ahead .dayg.tmr .arow .name{font-weight:400}
+#ahead a.lk .go{font-size:17px;padding-left:2px}
 </style>
 </head>
 <body>
@@ -663,7 +699,7 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
     else if (fetchFailed) badges.append(el('span', 'badge warn', 'オフライン（前回のデータ）'));
     else if (stale) badges.append(el('span', 'badge warn', 'データが古くなっています'));
     for (const [name, lv] of alerts) {
-      const a = el('a', `badge alert${lv >= 2 ? ' hi' : ''}`, name);
+      const a = el('a', `badge alert${lv >= 4 ? ' l5' : lv === 3 ? ' l4' : lv === 2 ? ' hi' : ''}`, name);
       a.href = ALERT_PAGE; a.target = '_blank'; a.rel = 'noopener';
       badges.append(a);
     }
@@ -673,7 +709,10 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
     const blocks = [];
     clinic.forEach(c => blocks.push(clinicCard(c)));
     timed.forEach(t => blocks.push(cardFor(t)));
-    if (ongoing.length) { blocks.push(el('div', 'sec', '会期中')); ongoing.forEach(o => blocks.push(rowFor(o))); }
+    if (ongoing.length) {   // 会期中の見出しと行は、1枚の板に見えるよう印を付ける
+      blocks.push(el('div', 'sec og og-h', '会期中'));
+      ongoing.forEach((o, i) => { const r = rowFor(o); r.classList.add('og'); if (i === ongoing.length - 1) r.classList.add('og-last'); blocks.push(r); });
+    }
 
     const main = document.getElementById('main');
     if (!blocks.length) {
@@ -1017,7 +1056,7 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
         r.append(el('span', 'when', t ? hm(t) : e.end > e.start ? `〜${md(e.end)}` : '終日'),
           dot((S[e.s] || {}).color || '#adb5bd'), el('span', 'name', e.title),
           el('span', 'vn', (e.major ? venueShort(e.venue) : shortVenue(e.s, S)) + (t && t.open ? ` · 開場${hm(t.open)}` : '')));
-        return r;
+        return linkTo(r, e.url);
       });
       rows.forEach(r => g.append(r));
       box.append(g);
