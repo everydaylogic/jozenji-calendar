@@ -99,6 +99,32 @@ body.night .wrap{opacity:.35}
 .ev .kz{font-size:12px;color:var(--sub)}
 .ev .kz b{color:#e8833a}
 .ev .mapl{color:var(--text);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+/* 予定の詳細（下から出る） */
+.sheet{position:fixed;inset:0;z-index:30}
+.sheet[hidden]{display:none}
+.sheet-bg{position:absolute;inset:0;background:rgba(10,12,15,.5)}
+.sheet-panel{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:86vh;overflow:auto;
+  background:var(--card);color:var(--text);border-radius:20px 20px 0 0;padding:10px 20px max(22px,env(safe-area-inset-bottom));
+  user-select:text;-webkit-user-select:text;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+.sh-grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+#sheetBody{display:flex;flex-direction:column;gap:12px}
+.sh-src{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--sub)}
+.sh-dot{width:10px;height:10px;border-radius:3px;flex:none}
+.sh-star{color:#4f7fe0}
+.sh-title{margin:0;font-size:21px;line-height:1.45;font-weight:700}
+.sh-date{font-size:15px;color:var(--sub)}
+.sh-times{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.sh-t{background:var(--bg);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.sh-t span{font-size:13px;color:var(--sub)}
+.sh-t b{font-size:24px;font-variant-numeric:tabular-nums}
+.sh-row{font-size:15px;line-height:1.6}
+.sh-kz{font-size:14px;color:var(--sub)}
+.sh-kz b{color:var(--warn)}
+.sh-kz .mapl{color:var(--text);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.sh-acts{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.sh-go{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--text);color:var(--bg);font-size:16px;font-weight:700;text-decoration:none}
+.sh-close{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:15px;cursor:pointer}
+html.sheet-open,html.sheet-open body{overflow:hidden}
 .sg{display:flex;flex-wrap:wrap;gap:3px;padding:2px 4px 5px;align-content:flex-start}
 .sg.out{opacity:.45}
 .sg .row{display:inline-flex;align-items:center}
@@ -229,6 +255,13 @@ footer #status{display:none}
   <div class="legend" id="legend"></div>
   <footer><span id="status"></span><span id="hint"></span></footer>
 </div>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-bg" id="sheetBg"></div>
+  <section class="sheet-panel" role="dialog" aria-modal="true" aria-label="予定の詳細">
+    <div class="sh-grip" aria-hidden="true"></div>
+    <div id="sheetBody"></div>
+  </section>
+</div>
 <nav class="bbar"><div class="thm"><button class="thbtn" id="thbtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="thmenu">◐ 表示</button><div class="thmenu" id="thmenu" role="menu" aria-label="表示" hidden><button type="button" role="menuitemradio" data-v="auto"><span class="ck"></span><span>自動<small>端末の設定に合わせる</small></span></button><button type="button" role="menuitemradio" data-v="light"><span class="ck"></span><span>ライト</span></button><button type="button" role="menuitemradio" data-v="dark"><span class="ck"></span><span>ダーク</span></button></div></div><span class="bst" id="bstatus"></span><a class="cbtn" id="back" href="./">‹ 今日</a></nav>
 <script>
 (() => {
@@ -314,7 +347,7 @@ footer #status{display:none}
     if (!s || /最終日/.test(s)) return null;
     const times = [...s.matchAll(/(\d{1,2})[:：](\d{2})/g)].map(m => ({ h: +m[1], m: +m[2], i: m.index }));
     if (!times.length) return null;
-    let main = times[0], label = '';
+    let main = times[0], label = '', end = null;
     const kaien = s.indexOf('開演');
     // 開場の時刻（Rensa の「開場 / 開演」や「開場17:30」）。車が来はじめる目安として出す
     let open = null;
@@ -325,14 +358,67 @@ footer #status{display:none}
     const slash = s.match(/(\d{1,2})[:：](\d{2})\s*[\/／]\s*(\d{1,2})[:：](\d{2})/);
     if (slash && kaien < 0) { main = { h: +slash[3], m: +slash[4] }; open = { h: +slash[1], m: +slash[2] }; label = '開演'; }
     const rng = s.match(/(\d{1,2})[:：](\d{2})\s*[〜～~\-－ー–—]\s*(\d{1,2})[:：](\d{2})/);
-    if (rng) { main = { h: +rng[1], m: +rng[2] }; label = `〜${hm({ h: +rng[3], m: +rng[4] })}`; }
+    if (rng) { main = { h: +rng[1], m: +rng[2] }; end = { h: +rng[3], m: +rng[4] }; label = `〜${hm(end)}`; }
     if (open && open.h * 60 + open.m >= main.h * 60 + main.m) open = null;
     const multi = (s.match(/[①②③④]/g) || []).length;
     if (multi > 1) label = `ほか${multi - 1}回`;
-    return { h: main.h, m: main.m, label, open };
+    return { h: main.h, m: main.m, label, open, end };
   }
 
   let data = null, SRC = {}, months = [], ym = '', sel = '', today = '';
+
+  // ---- 予定の詳細（下から出る。今日の画面と同じ作り）
+  const fullDate = s => { const [, m, d] = parts(s); return `${m}月${d}日（${WD[dowOfIso(s)]}）`; };
+  const shortDate = s => `${md(s)}（${WD[dowOfIso(s)]}）`;
+  function openSheet(e, day) {
+    const src = SRC[e.s] || { name: '', color: '#adb5bd' };
+    const box = document.getElementById('sheetBody');
+    box.textContent = '';
+    const head = el('div', 'sh-src');
+    if (e.major) head.append(el('span', 'sh-star', '★'), document.createTextNode('定禅寺通りの大きな祭り・大会'));
+    else {
+      const dot = el('span', 'sh-dot'); dot.style.background = src.color || '#adb5bd';
+      head.append(dot, document.createTextNode(src.name || ''));
+    }
+    box.append(head, el('h2', 'sh-title', e.title));
+    box.append(el('div', 'sh-date', e.start === e.end ? fullDate(e.start) : `${shortDate(e.start)}〜${shortDate(e.end)}`));
+    const raw = (e.dt && e.dt[day]) || e.time || '';
+    const t = parseTime(raw);
+    if (t && !e.dt) {
+      const g = el('div', 'sh-times');
+      const cell = (label, v) => { const c = el('div', 'sh-t'); c.append(el('span', '', label), el('b', '', v)); g.append(c); };
+      if (t.open) cell('開場', hm(t.open));
+      cell(t.label === '開演' || t.open ? '開演' : '開始', hm(t));
+      if (t.end) cell('終わり', hm(t.end));
+      box.append(g);
+      if (/[①②③④]/.test(raw)) box.append(el('div', 'sh-row', `書かれている時間：${raw}`));
+    } else if (e.dt) {
+      if (e.dt[day]) box.append(el('div', 'sh-row', `${shortDate(day)}の点灯：${e.dt[day]}`));
+      if (e.time) box.append(el('div', 'sh-row', `点灯時間：${e.time}`));
+    } else if (raw) box.append(el('div', 'sh-row', `時間：${raw}`));
+    if (e.venue) box.append(el('div', 'sh-row', `会場：${e.venue}`));
+    if (e.kisei) {
+      const k = e.kisei, r = el('div', 'sh-row sh-kz');
+      const jm = (k.jozenji || '').match(/^(\S*車線)\s+(.+)$/);
+      const jz = k.jozenji ? ' · ' + (jm ? `定禅寺通 ${jm[2]}（${jm[1]}）` : `定禅寺通 ${k.jozenji}`) : '';
+      r.append(el('b', '', '交通規制'), document.createTextNode(' ' + [k.area, k.time].filter(Boolean).join(' ') + jz));
+      if (k.url) { const a = el('a', 'mapl', '規制図 ›'); a.href = k.url; a.target = '_blank'; a.rel = 'noopener'; r.append(' ', a); }
+      box.append(r);
+    }
+    const acts = el('div', 'sh-acts');
+    if (e.url) { const a = el('a', 'sh-go', '公式ページを開く ↗'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener'; acts.append(a); }
+    const close = el('button', 'sh-close', '閉じる'); close.type = 'button'; close.addEventListener('click', closeSheet);
+    acts.append(close);
+    box.append(acts);
+    document.getElementById('sheet').hidden = false;
+    document.documentElement.classList.add('sheet-open');
+  }
+  function closeSheet() {
+    document.getElementById('sheet').hidden = true;
+    document.documentElement.classList.remove('sheet-open');
+  }
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeSheet(); });
+  document.getElementById('sheetBg').addEventListener('click', closeSheet);
   const hm = t => t.h >= 24 ? `深夜${t.h - 24}:${pad(t.m)}` : `${t.h}:${pad(t.m)}`;   // 26:00 → 深夜2:00
 
   // 健診：女性・男性ごとに、午前・午後をやっているか（土曜は午前のみ）。予定表にない日は null
@@ -499,12 +585,12 @@ footer #status{display:none}
       }
       li.append(tm, m);
       if (e.start !== e.end) li.append(el('span', 'pd', `${md(e.start)}〜${md(e.end)}`));
-      // 公式ページがある予定は、ここをタップすると開く（右端に小さな「›」）
-      if (e.url) {
-        li.classList.add('lk');
-        li.append(el('span', 'go', '›'));
-        li.addEventListener('click', () => window.open(e.url, '_blank', 'noopener'));
-      }
+      // タップすると、その予定の詳細を画面の下から出す（題名を全部読める。公式ページはそこから開く）
+      li.classList.add('lk');
+      li.tabIndex = 0; li.setAttribute('role', 'button');
+      li.append(el('span', 'go', '›'));
+      li.addEventListener('click', () => openSheet(e, sel));
+      li.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openSheet(e, sel); } });
       ul.append(li);
     });
     box.append(ul);
