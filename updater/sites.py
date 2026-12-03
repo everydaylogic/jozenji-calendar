@@ -4,7 +4,7 @@
   {"events": [...], "message": "...", "extra": {文書に足すフィールド}}
 を返す。取得に失敗したら例外を出す（run.py が前回のデータを残す）。
 
-events の形（本番のアーティファクトのデータと同じ）:
+events の形（Claude版のアーティファクトのデータと同じ）:
   {title, date_start, date_end（1日だけなら ""）, time, venue, url, note, ...目印}
 """
 from __future__ import annotations

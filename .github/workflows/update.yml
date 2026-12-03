@@ -15,7 +15,7 @@ on:
         description: "連絡（Issue）のテスト"
         type: boolean
         default: false
-  # 毎週日曜 6:48（日本時間）。Claude の定期更新（5:48）の後に動かして、結果を本番と見比べる
+  # 毎週日曜 6:48（日本時間）。Claude の定期更新（5:48）の後に動かして、結果をClaude版と見比べる
   schedule:
     - cron: "48 21 * * 6"
 
@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
-      # 本番（Claude）の更新をやめたら "off" にする。off にすると、本番の代わりに先週の自分と見比べる
+      # Claude版の更新をやめたら "off" にする。off にすると、Claude版の代わりに先週の自分と見比べる
       COMPARE_WITH_PROD: "on"
       OLLAMA_MODEL: ${{ inputs.model || 'qwen3:8b' }}
       OLLAMA_MODELS: ${{ github.workspace }}/../ollama-models
@@ -115,7 +115,7 @@ jobs:
           fi
           [ -s problems.md ] || { echo "問題なし"; exit 0; }
           {
-            echo "@${{ github.repository_owner }} 控えの自動更新で問題がありました（$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')）。"
+            echo "@${{ github.repository_owner }} 公開版の自動更新で問題がありました（$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')）。"
             echo
             cat problems.md
             echo
@@ -123,10 +123,10 @@ jobs:
             echo
             echo "直ったら、この Issue を閉じてください。閉じるまでは、次の問題もこの Issue に追記されます。"
           } > issue.md
-          gh label create "更新の問題" --color d93f0b --description "控えの自動更新で問題があった" 2>/dev/null || true
+          gh label create "更新の問題" --color d93f0b --description "公開版の自動更新で問題があった" 2>/dev/null || true
           num=$(gh issue list --state open --label "更新の問題" --json number -q '.[0].number')
           if [ -n "$num" ]; then
             gh issue comment "$num" --body-file issue.md
           else
-            gh issue create --title "控えの自動更新で問題がありました" --label "更新の問題" --body-file issue.md
+            gh issue create --title "公開版の自動更新で問題がありました" --label "更新の問題" --body-file issue.md
           fi

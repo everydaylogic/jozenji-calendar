@@ -7,13 +7,14 @@
 2. 各サイトを取得し、必要なところだけ Ollama のモデルで抜き出す
 3. 取れたサイトは書き換え、取れなかったサイトは前回の内容を残す
 4. tools/build_events_json.py で公開用の docs/events.json を作る
-5. 結果の報告（サイトごとの件数・かかった時間・本番との違い）を data/last_run.md に書く
+5. 結果の報告（サイトごとの件数・かかった時間・Claude版との違い）を data/last_run.md に書く
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import json
+import re
 import logging
 import os
 import subprocess
@@ -31,7 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = ROOT / "data" / "sources"
 JST = dt.timezone(dt.timedelta(hours=9))
 PROD_JSON = "https://everydaylogic.github.io/jozenji-display/events.json"
-# 本番（Claude）と見比べるか。本番をやめたら .github/workflows/update.yml の COMPARE_WITH_PROD を "off" にする。
+# Claude版と見比べるか。Claude版をやめたら .github/workflows/update.yml の COMPARE_WITH_PROD を "off" にする。
 # off のときは、先週の自分の events.json と見比べる（件数が急に減っていないかの見張り）。
 COMPARE_WITH_PROD = os.environ.get("COMPARE_WITH_PROD", "on").lower() not in ("off", "0", "false", "no")
 
@@ -73,7 +74,7 @@ PROBLEMS: list[str] = []
 
 
 def compare(ctx, base: dict, base_name: str, mine_name: str) -> list[str]:
-    """base（本番 または 先週の自分）と今回の events.json を、今月・来月分でサイトごとに見比べる。"""
+    """base（Claude版 または 先週の自分）と今回の events.json を、今月・来月分でサイトごとに見比べる。"""
     mine = json.loads((ROOT / "docs" / "events.json").read_text(encoding="utf-8"))
     y, m = ctx.today.year, ctx.today.month
     nxt = f"{y + (m == 12)}-{(m % 12) + 1:02d}"
@@ -97,27 +98,83 @@ def compare(ctx, base: dict, base_name: str, mine_name: str) -> list[str]:
             PROBLEMS.append(f"{sid}：今月・来月の件数が{base_name}の半分未満です（{base_name} {len(pa)} 件／{mine_name} {len(pb)} 件）。"
                             "サイトの作りが変わって、読み取れなくなっている可能性があります")
         lines.append(f"| {sid} | {len(pa)} | {len(pb)} | {'<br>'.join(only_a) or '－'} | {'<br>'.join(only_b) or '－'} |")
+    diffs = detail_diffs(a, b, base_name, mine_name)
+    lines += ["", f"同じ予定で中身が違うもの（開始の時刻・会期・大きな祭りの扱い・交通規制・日ごとの時間）："]
+    lines += [f"- {d}" for d in diffs[:30]] or ["- なし"]
+    if len(diffs) > 30:
+        lines.append(f"- ほか {len(diffs) - 30} 件")
     return lines
 
 
+def start_hm(t: str) -> str:
+    """time の文から「始まる時刻」を1つ取り出す（画面と同じ考え方：開演・START を優先、「開場 / 開演」の形なら後ろ）。"""
+    t = re.sub(r"\d{1,2}:\d{2}\s*まで", "", sites.nf(t or ""))   # 「最終日は18:00まで」は始まりの時刻ではない
+    m = re.search(r"(?:開演|START|start|スタート)\s*:?\s*(\d{1,2}):(\d{2})", t)
+    if not m:
+        m = re.search(r"(\d{1,2}):(\d{2})\s*/\s*(\d{1,2}):(\d{2})", t)
+        if m:
+            return f"{int(m.group(3))}:{m.group(4)}"
+        m = re.search(r"(\d{1,2}):(\d{2})", t)
+    return f"{int(m.group(1))}:{m.group(2)}" if m else ""
+
+
+def detail_diffs(a: list[dict], b: list[dict], an: str, bn: str) -> list[str]:
+    """両方にある同じ予定どうしで、中身が違うところを1行ずつ返す（知らせはせず、報告に載せるだけ）。"""
+    from difflib import SequenceMatcher
+    out = []
+    for x in a:
+        cand = [y for y in b if y["s"] == x["s"] and sites.same_event(
+            {"title": x["title"], "date_start": x["start"], "date_end": x["end"]},
+            {"title": y["title"], "date_start": y["start"], "date_end": y["end"]})]
+        if not cand:
+            continue
+        # いちばん似ている相手（同じ開始日、題名の近さ）と比べる。相手から見ても自分がいちばん近いときだけ（取り違え防止）
+        def score(p, q):
+            return (p["start"] == q["start"], SequenceMatcher(None, sites.key(p["title"]), sites.key(q["title"])).ratio())
+        y = max(cand, key=lambda y: score(x, y))
+        if max((z for z in a if z["s"] == y["s"]), key=lambda z: score(z, y)) is not x:
+            continue
+        name = f'{x["s"]} {x["start"][5:]} {x["title"][:20]}'
+        # 公開用データは期間の初め（月の1日）で開始日を切りそろえているので、作った日が違うと開始日がずれる。終わりの日だけ比べる
+        if x["end"] != y["end"]:
+            out.append(f'{name}：会期 {an} {x["start"][5:]}〜{x["end"][5:]}／{bn} {y["start"][5:]}〜{y["end"][5:]}')
+        ta, tb = start_hm(x.get("time")), start_hm(y.get("time"))
+        if ta != tb and not (x.get("dt") or y.get("dt")):
+            out.append(f'{name}：開始 {an} {ta or "なし"}／{bn} {tb or "なし"}')
+        if bool(x.get("major")) != bool(y.get("major")):
+            out.append(f'{name}：大きな祭りの扱い {an} {"あり" if x.get("major") else "なし"}／{bn} {"あり" if y.get("major") else "なし"}')
+        ka, kb = x.get("kisei") or {}, y.get("kisei") or {}
+        for k, label in (("time", "交通規制の時間"), ("jozenji", "定禅寺通の規制")):
+            if (ka.get(k) or "") != (kb.get(k) or ""):
+                out.append(f'{name}：{label} {an} {ka.get(k) or "なし"}／{bn} {kb.get(k) or "なし"}')
+        da, db = x.get("dt") or {}, y.get("dt") or {}
+        if da or db:
+            days = sorted(set(da) | set(db))
+            bad = [d for d in days if da.get(d) != db.get(d)]
+            if bad:
+                d0 = bad[0]
+                out.append(f'{name}：日ごとの時間が{len(bad)}日分違う（例 {d0[5:]} {an} {da.get(d0) or "なし"}／{bn} {db.get(d0) or "なし"}）')
+    return out
+
+
 def check_prod_fresh(prod: dict, now: dt.datetime) -> str | None:
-    """本番（Claude）が直近の日曜の定期更新（5:30頃）のあとに更新されているか。止まっていれば理由を返す。"""
+    """Claude版が直近の日曜の定期更新（5:30頃）のあとに更新されているか。止まっていれば理由を返す。"""
     raw = prod.get("generated_at") or prod.get("generated") or ""
     try:
         gen = dt.datetime.fromisoformat(raw)
         if gen.tzinfo is None:
             gen = gen.replace(tzinfo=JST)
     except ValueError:
-        return f"本番のデータの作成日時が読めませんでした（{raw!r}）"
+        return f"Claude版のデータの作成日時が読めませんでした（{raw!r}）"
     sunday = (now - dt.timedelta(days=(now.weekday() + 1) % 7)).replace(hour=5, minute=0, second=0, microsecond=0)
     if sunday > now:
         sunday -= dt.timedelta(days=7)
-    if now - sunday < dt.timedelta(hours=1):      # 本番の更新がまだ終わっていないかもしれない時間帯
+    if now - sunday < dt.timedelta(hours=1):      # Claude版の更新がまだ終わっていないかもしれない時間帯
         sunday -= dt.timedelta(days=7)
     if gen < sunday:
-        return (f"本番（Claude）の更新が止まっているようです。本番のデータは {gen:%m/%d %H:%M} に作られたままで、"
+        return (f"Claude版の更新が止まっているようです。Claude版のデータは {gen:%m/%d %H:%M} に作られたままで、"
                 f"{sunday:%m/%d}（日）朝の定期更新が反映されていません。Claude の使用量の上限や、定期実行の設定を確認してください"
-                "（控えのページは今週分に更新されています）")
+                "（公開版のページは今週分に更新されています）")
     return None
 
 
@@ -126,14 +183,14 @@ def compare_with_prod(ctx, prev_mine: dict | None) -> list[str]:
         try:
             prod = requests.get(PROD_JSON, timeout=30).json()
         except Exception as e:  # noqa: BLE001
-            PROBLEMS.append(f"本番のデータ（{PROD_JSON}）を読み込めませんでした（{type(e).__name__}）。本番のページが止まっていないか確認してください")
-            return [f"本番の events.json を取得できませんでした（{e}）"]
+            PROBLEMS.append(f"Claude版のデータ（{PROD_JSON}）を読み込めませんでした（{type(e).__name__}）。Claude版のページが止まっていないか確認してください")
+            return [f"Claude版の events.json を取得できませんでした（{e}）"]
         stale = check_prod_fresh(prod, dt.datetime.now(JST))
         lines = []
         if stale:
             PROBLEMS.append(stale)
             lines = [f"**注意：{stale}**", ""]
-        return lines + compare(ctx, prod, "本番", "控え")
+        return lines + compare(ctx, prod, "Claude版", "公開版")
     if not prev_mine:
         return ["先週のデータが無いため、比較はしていません。"]
     return compare(ctx, prev_mine, "先週", "今週")

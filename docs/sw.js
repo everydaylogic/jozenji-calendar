@@ -1,5 +1,10 @@
 // ネットを優先し、つながらないときだけ前回の内容を使う
-const CACHE = 'jozenji-calendar-v3';
+// 公開版（/jozenji-calendar/）と Claude版（/jozenji-display/）は同じ everydaylogic.github.io の上にあり、
+// 保存場所（Cache Storage）を共有している。相手の保存分を消さないよう、名前に自分の場所を入れ、自分の古い分だけ消す。
+const SCOPE = new URL(self.registration.scope).pathname;          // 例 '/jozenji-calendar/'
+const PREFIX = 'jz:' + SCOPE;
+const CACHE = PREFIX + 'v4';
+const LEGACY = { '/jozenji-calendar/': ['jozenji-calendar-v3'], '/jozenji-display/': ['jozenji-display-v2'] }[SCOPE] || [];
 const SHELL = ['./', 'index.html', 'calendar.html', 'manifest.webmanifest', 'icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -7,7 +12,8 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE && (k.startsWith(PREFIX) || LEGACY.includes(k)))
+      .map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
@@ -18,6 +24,6 @@ self.addEventListener('fetch', e => {
     fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key.href, copy)); }
       return res;
-    }).catch(() => caches.match(key.href).then(r => r || caches.match('index.html')))
+    }).catch(() => caches.open(CACHE).then(c => c.match(key.href).then(r => r || c.match(new URL('index.html', self.registration.scope).href))))
   );
 });

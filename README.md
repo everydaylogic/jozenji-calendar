@@ -1,4 +1,4 @@
-# 定禅寺通りイベントカレンダー
+# 定禅寺通りイベントカレンダー（公開版）
 
 公開ページ：https://everydaylogic.github.io/jozenji-calendar/
 
@@ -6,14 +6,16 @@
 一番町健診クリニックの健診日を、**GitHub Actions ＋ ローカルLLM（Ollama）** で週1回自動で集めて表示します。
 Claude のサブスクリプションが無くても動き続けます。
 
-Claude が更新している [jozenji-display](https://github.com/everydaylogic/jozenji-display)（本番）も並行して動いており、
-毎回その結果と見比べています（このリポジトリは、もとは本番の控え `jozenji-display-test` として作ったもの）。
-画面（`docs/`）と公開用データの作り方（`tools/build_events_json.py`）は本番と同じです。
+同僚に案内しているのはこちら（**公開版**）です。
+Claude の定期実行が更新している [jozenji-display](https://github.com/everydaylogic/jozenji-display)（**Claude版**）も並行して動いており、
+毎回その結果と見比べています（このリポジトリは、もとは Claude版の控え `jozenji-display-test` として作ったもの）。
+画面（`docs/`）と公開用データの作り方（`tools/build_events_json.py`）は Claude版と同じです
+（Claude版のホーム画面での名前だけ「定禅寺Claude版」）。
 
 ## 動かし方
 
 1. 「Actions」タブ →「イベントデータの更新」→「Run workflow」
-2. 終わったら、その実行のページの一番下に結果（サイトごとの件数・時間・本番との違い）が出ます
+2. 終わったら、その実行のページの一番下に結果（サイトごとの件数・時間・Claude版との違い）が出ます
 3. 変更があれば `docs/events.json` が更新され、Pages に反映されます
 
 最初は `only` に `mitsukoshi,morisanho` を入れると、LLMを使わない部分だけを数分で確認できます。
@@ -55,8 +57,8 @@ updater/dates.py          和暦などの日付の統一
 data/sources/*.json       サイトごとのデータ（前回分。毎回書き換え）
 data/clinic_calendar.json 健診の年間スケジュール
 data/last_run.md          直近の更新結果
-docs/                     公開ページ（本番と同じ）
-tools/                    公開用 events.json の作成（本番と同じ）
+docs/                     公開ページ（Claude版と同じ）
+tools/                    公開用 events.json の作成（Claude版と同じ）
 ```
 
 ## 大きな祭り・大会の表示
@@ -87,9 +89,12 @@ tools/                    公開用 events.json の作成（本番と同じ）
 - ジャズフェス・青葉まつり・YOSAKOI の例年の月の75日前を過ぎても、公式サイトから開催日を読み取れない（発表前か、サイトの書き方が変わった）
 - 11月〜12月20日に、光のページェントの開催期間・点灯時間を公式サイトから読み取れない（市の公園の案内の時間で表示している）
 - 健診の年間スケジュールPDFが見つからない・読めない、または今の予定が切れる21日前になっても新しい年度のPDFが出ていない
-- 本番（Claude）の更新が止まっている（`COMPARE_WITH_PROD` が "on" のときだけ。本番のデータが、直近の日曜朝の定期更新より前に作られたままなら知らせる。Claude の使用量の上限に達したときなど）
+- Claude版の更新が止まっている（`COMPARE_WITH_PROD` が "on" のときだけ。Claude版のデータが、直近の日曜朝の定期更新より前に作られたままなら知らせる。Claude の使用量の上限に達したときなど）
 
 比べる相手は `.github/workflows/update.yml` の `COMPARE_WITH_PROD` で決まる。
 
-- `"on"`（今）… 本番（Claude が更新している jozenji-display）の events.json と比べる
-- `"off"` … 先週の自分の events.json と比べる。**本番（Claude）の更新をやめたら、ここを "off" にする**
+- `"on"`（今）… Claude版（Claude が更新している jozenji-display）の events.json と比べる
+- `"off"` … 先週の自分の events.json と比べる。**Claude版の更新をやめたら、ここを "off" にする**
+
+比べた結果は、件数と「片方にだけある予定」の表に加え、両方にある同じ予定で中身が違うもの
+（開始の時刻・終わりの日・大きな祭りの扱い・交通規制・日ごとの点灯時間）も一覧にする。こちらは報告に載せるだけで、Issue にはしない。
