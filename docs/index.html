@@ -219,8 +219,20 @@ main{flex:0 0 auto}
   .date span{font-size:13px}
   .card .title{font-size:16px}
 }
-/* スマホ（縦・横とも）：1画面に収めず、縦にスクロールして今日とこれからの1週間を全部見せる。
-   タブレット・パソコンは、つけっぱなしの掲示用に1画面に収める */
+/* スマホ・タブレット・パソコンとも：1画面に収めず、縦にスクロールして今日とこれからの1週間を全部見せる。
+   1画面に収めてページを自動で送るのは、表示板として置くとき（URL に ?kiosk）のタブレット・パソコンだけ */
+html:not(.kiosk),html:not(.kiosk) body{height:auto;overflow:visible}
+html:not(.kiosk) #app{height:auto;min-height:100vh;min-height:100dvh}
+html:not(.kiosk) main{height:auto !important;overflow:visible}
+html:not(.kiosk) .page{position:static}
+html:not(.kiosk) .empty{height:auto;padding:18px 0}
+html:not(.kiosk) #ahead{flex:none;overflow:visible;padding-bottom:8px}
+html:not(.kiosk) footer{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:8px 0 max(4px,env(safe-area-inset-bottom));margin-top:auto}
+@media (orientation: landscape) and (min-height: 521px) {
+  html:not(.kiosk) #app{grid-template-rows:auto auto auto auto auto 1fr auto}
+  html:not(.kiosk) main{align-self:start}
+  html:not(.kiosk) #ahead{align-self:start}
+}
 @media (max-width: 600px), (orientation: landscape) and (max-height: 520px) {
   html,body{height:auto;overflow:visible}
   #app{height:auto;min-height:100vh;min-height:100dvh}
@@ -358,7 +370,13 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
 #ahead .dayg.tmr .dayh{margin-top:2px}
 #ahead .dayg>.arow,#ahead .dayg>a.arow{margin-left:14px}
 #ahead .anone{padding-left:85px}
-#ahead .dayg.tmr .arow .when,#ahead .dayg.tmr .arow .name{font-weight:400}
+/* 明日の行は、ほかの日と同じ大きさで時刻と題名だけ太字（題名を長く見せつつ明日を区別する） */
+#ahead .dayg.tmr .dayh{font-size:13px}
+#ahead .dayg.tmr{margin-bottom:0}
+#ahead .dayg.tmr .arow{min-height:24px;padding:2px 4px}
+#ahead .dayg.tmr .arow .when{font-size:12px;font-weight:700;color:var(--text)}
+#ahead .dayg.tmr .arow .name{font-size:13px;font-weight:700;color:var(--text)}
+#ahead .dayg.tmr .arow .vn{font-size:11px}
 #ahead a.lk .go{font-size:17px;padding-left:2px}
 </style>
 </head>
@@ -407,6 +425,10 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
 
   // テスト用: ?now=2026-11-11T08:05 と ?data=xxx.json で時刻とデータを差し替えられる
   const qs = new URLSearchParams(location.search);
+  // 表示板として置くとき（URL に ?kiosk）だけ、タブレット・パソコンで1画面に収めてページを自動で送る。ふだんはスクロール
+  const KIOSK = qs.has('kiosk');
+  document.documentElement.classList.toggle('kiosk', KIOSK);
+  const scrollMode = () => !KIOSK || matchMedia(SCROLL_MQ).matches;
   const fixedNow = qs.get('now') ? new Date(qs.get('now') + '+09:00') : null;
   const dataUrl = qs.get('data') || DATA_URL;
   const wxUrl = qs.get('wx') || WX_URL;   // テスト用: ?wx=保存した予報.json
@@ -592,7 +614,7 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
     return linkTo(cardBody(item), item.url);
   }
   function cardBody(item) {
-    const c = el('div', 'card' + (item.past ? ' past' : '') + (item.now ? ' now' : ''));
+    const c = el('div', 'card' + (item.past ? ' past' : ''));
     const t = el('div', 't');
     t.append(el('b', '', item.t ? hm(item.t) : '終日'));
     if (item.late) t.append(el('span', '', '昨夜から'));
@@ -604,7 +626,7 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
     m.append(v);
     c.append(t, m);
     if (item.past) c.append(el('span', 'tag', '終了'));
-    else if (item.now) c.append(el('span', 'tag now', '開催中'));
+    // 「開催中」の印は出さない（今の時刻と、開始・終わりの時刻で分かるため）
     return c;
   }
   function clinicCard(item) {
@@ -724,12 +746,12 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
       if (data) e.append(el('b', '', '今日の予定はありません'));
       else if (fetchFailed) { e.append(el('b', '', '予定を読み込めません')); e.append(el('span', '', 'Wi-Fiの接続を確認してください')); }
       else e.append(el('b', '', '読み込み中…'));
-      main.style.height = matchMedia('(orientation: landscape) and (min-height: 521px)').matches || matchMedia(SCROLL_MQ).matches ? '' : '72px';
+      main.style.height = matchMedia('(orientation: landscape) and (min-height: 521px)').matches || scrollMode() ? '' : '72px';
       main.append(e);
       showPage([]);
     } else {
       const wide = matchMedia('(orientation: landscape) and (min-height: 521px)').matches;
-      if (matchMedia(SCROLL_MQ).matches) {
+      if (scrollMode()) {
         // スマホ：ページは分けず、全部並べてスクロールで見せる
         main.classList.remove('compact');
         main.style.height = '';
@@ -1022,7 +1044,7 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
     const S = srcMap();
     const c = data.clinic;
     box.append(el('div', 'sech', 'これからの1週間'));
-    const scroll = matchMedia(SCROLL_MQ).matches;   // スマホは高さを気にせず7日分すべて
+    const scroll = scrollMode();   // ふだんは高さを気にせず7日分すべて（表示板のときだけ入る分まで）
     const fits = () => scroll || box.scrollHeight <= box.clientHeight + 1;
     for (let k = 1; k <= 7; k++) {
       const day = addDays(today, k);
