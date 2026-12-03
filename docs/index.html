@@ -137,6 +137,8 @@ footer .fl #status{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 /* 天気（今日・明日）と健診を1段に並べる。幅の狭いスマホでは縦に積む */
 .top3{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;flex:none}
 .top3 .wx{gap:8px}
+.wxcol{display:flex;flex-direction:column;gap:6px;min-width:0}
+.wxcol .wx:empty{display:none}
 @media (max-width: 559px) { .top3{display:flex;flex-direction:column} }
 /* 健診：「女性 午前のみ　男性 午前・午後」。緑＝午前・午後、黄＝午前のみ、灰＝休診（月間カレンダーと同じ色） */
 .ctab{display:flex;align-items:center;gap:14px;background:var(--clinic-bg);border-radius:8px;padding:9px 14px;white-space:nowrap}
@@ -386,7 +388,7 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
     <div class="date"><b id="d">--/--</b><span id="w">読み込み中…</span></div>
     <div class="clock" id="clock">--:--</div>
   </header>
-  <div class="top3"><div class="wx" id="wx"></div><div class="ctab" id="clinic"></div></div>
+  <div class="top3"><div class="wxcol"><div class="wx" id="wx"></div><div class="badges alerts" id="alerts" style="display:none"></div></div><div class="ctab" id="clinic"></div></div>
   <div class="badges" id="badges"></div>
   <div class="majors" id="majors" style="display:none"></div>
   <div class="sech" id="todayh">今日</div>
@@ -722,12 +724,16 @@ a.lk .go{align-self:center;flex:none;margin-left:auto;padding-left:4px;font-size
     if (!data) badges.append(el('span', 'badge warn', '予定を読み込めません'));
     else if (fetchFailed) badges.append(el('span', 'badge warn', 'オフライン（前回のデータ）'));
     else if (stale) badges.append(el('span', 'badge warn', 'データが古くなっています'));
+    badges.style.display = badges.children.length ? '' : 'none';
+    // 警報・注意報は天気のすぐ下に（天気とひと続きで読めるように）
+    const abox = document.getElementById('alerts');
+    abox.textContent = '';
     for (const [name, lv] of alerts) {
       const a = el('a', `badge alert${lv >= 4 ? ' l5' : lv === 3 ? ' l4' : lv === 2 ? ' hi' : ''}`, name);
       a.href = ALERT_PAGE; a.target = '_blank'; a.rel = 'noopener';
-      badges.append(a);
+      abox.append(a);
     }
-    badges.style.display = badges.children.length ? '' : 'none';
+    abox.style.display = abox.children.length ? '' : 'none';
 
 
     const blocks = [];
