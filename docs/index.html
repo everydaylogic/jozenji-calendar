@@ -107,11 +107,6 @@ main{flex:1;min-height:0;position:relative;overflow:hidden}
 .venue span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .dot{width:10px;height:10px;border-radius:3px;flex:none}
 .tag{font-size:11px;color:var(--muted);border:1px solid #3a3f48;border-radius:3px;padding:0 5px;flex:none;align-self:flex-start}
-.card.past{opacity:.6}
-.card.now{background:#16202c;outline:1px solid #2b4a6b}
-.tag.now{color:#0f1115;background:#4dabf7;border-color:#4dabf7;font-weight:700}
-.card.clinic{background:var(--clinic-bg);align-items:center}
-.card.clinic .t b{color:var(--clinic-text);font-size:18px}
 
 
 .compact .card{padding:7px 10px}
@@ -258,8 +253,6 @@ html:not(.kiosk) footer{position:sticky;bottom:0;z-index:2;background:var(--bg);
 [data-theme="light"] .wxd .tp .hi{color:#d9480f}
 [data-theme="light"] .wxd .tp .lo,[data-theme="light"] .wxd .pp b.wet{color:#1c7ed6}
 [data-theme="light"] .tag,[data-theme="light"] .cbtn{border-color:var(--btn-line)}
-[data-theme="light"] .card.now{background:#e8f2fd;outline-color:#a5c8ef}
-[data-theme="light"] .tag.now{color:#fff;background:#1c7ed6;border-color:#1c7ed6}
 [data-theme="light"] .pager i{background:#ccd1d7}
 [data-theme="light"] .ctab .full{color:#2b8a3e}
 [data-theme="light"] .ctab .am{color:#a86400}
@@ -645,7 +638,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
   function classify(today, nowMin) {
     const S = srcMap();
     const evs = (data && data.events) || [];
-    const clinic = [], timed = [], ongoing = [];
+    const timed = [], ongoing = [];
     // 前の日の深夜公演（「26:00」など）は、日付が変わってから朝6時まで、今日の欄にも出す（「昨夜から」と添える）
     const yesterday = addDays(today, -1);
     if (nowMin < 360) for (const e of evs) {
@@ -653,31 +646,16 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
       const t = parseTime(timeOn(e, yesterday));
       if (!t || t.h < 24) continue;
       const src = S[e.s] || { color: '#adb5bd', kind: 'event', name: e.s };
-      const now2 = nowMin + 1440;
-      // 終わりの時刻が書いてあるときだけ「開催中」「終了」を付ける（推測の終わり時刻は出さない）
-      const endMin = t.end ? mins(t.end) : null;
-      timed.push({ ...e, color: src.color, srcName: src.name, t, late: true,
-                   past: endMin !== null && now2 > endMin, now: endMin !== null && now2 <= endMin && now2 >= mins(t) });
+      timed.push({ ...e, color: src.color, srcName: src.name, t, late: true });
     }
     for (const e of evs) {
       if (!(e.start <= today && today <= e.end) || e.major) continue;
       const src = S[e.s] || { color: '#adb5bd', kind: 'event', name: e.s };
       const item = { ...e, color: src.color, srcName: src.name };
-      if (src.kind === 'clinic') {
-        const ct = parseTime(e.time);
-        item.past = !!(ct && ct.end && nowMin > mins(ct.end));
-        clinic.push(item); continue;
-      }
+      if (src.kind === 'clinic') continue;   // 健診は日付の下の緑の帯（renderClinic）に出す
       const t = parseTime(timeOn(e, today));
       if (e.start === e.end) {
         item.t = t;
-        if (t && t.end) {
-          // 終わりの時刻が書いてあるときだけ「開催中」「終了」を付ける。
-          // 開始の時刻しかない公演（ホール・Rensa など）は、推測した終わり時刻を終演と誤解されないよう何も付けない
-          const endMin = mins(t.end);
-          item.past = nowMin > endMin;
-          item.now = !item.past && nowMin >= mins(t);
-        }
         timed.push(item);
       } else {
         item.t = t;
@@ -687,7 +665,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
     }
     timed.sort((a, b) => (a.late ? -1 : 0) - (b.late ? -1 : 0) || (a.t ? mins(a.t) : 9999) - (b.t ? mins(b.t) : 9999));
     ongoing.sort((a, b) => a.end.localeCompare(b.end));
-    return { clinic, timed, ongoing };
+    return { timed, ongoing };
   }
 
   // 公式ページがある予定は、カードごとタップで開く（別の画面で開き、閉じると戻る）
@@ -757,7 +735,9 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
     return linkTo(cardBody(item), item, todayIso());
   }
   function cardBody(item) {
-    const c = el('div', 'card' + (item.past ? ' past' : ''));
+    // 「終了」「開始済み」などの印は付けない（終わりの時刻が分かる予定と分からない予定が混ざり、印の有無で読み違えるため。
+    // 終わりの時刻が分かるものは時刻の下に「〜18:40」と出ていて、画面の上の今の時刻と見比べられる）
+    const c = el('div', 'card');
     const t = el('div', 't');
     t.append(el('b', '', item.t ? hm(item.t) : '終日'));
     if (item.late) t.append(el('span', '', '昨夜から'));
@@ -767,19 +747,6 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
     m.append(el('div', 'title', item.title));
     const v = el('div', 'venue'); v.append(dot(item.color), el('span', '', item.venue || item.srcName));
     m.append(v);
-    c.append(t, m);
-    if (item.past) c.append(el('span', 'tag', '終了'));
-    // 「開催中」の印は出さない（今の時刻と、開始・終わりの時刻で分かるため）
-    return c;
-  }
-  function clinicCard(item) {
-    const c = el('div', 'card clinic' + (item.past ? ' past' : ''));
-    const t = el('div', 't'); t.append(el('b', '', '健診'));
-    const m = el('div', 'm');
-    const v = el('div', 'venue'); v.style.fontSize = '16px'; v.style.fontWeight = '700'; v.style.color = 'var(--text)';
-    v.append(dot(item.color), el('span', '', item.title || item.srcName));
-    m.append(v);
-    if (item.time) m.append(el('div', 'venue', item.time));
     c.append(t, m);
     return c;
   }
@@ -853,7 +820,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
     lastKey = key;
 
     document.getElementById('d').textContent = `${n.mo}月${n.d}日（${WEEK[n.wd]}）`;
-    const { clinic, timed, ongoing } = classify(today, nowMin);
+    const { timed, ongoing } = classify(today, nowMin);
     const total = timed.length + ongoing.length;
     renderWx(today, n);
     renderClinic(today, n);
@@ -882,7 +849,6 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 
 
     const blocks = [];
-    clinic.forEach(c => blocks.push(clinicCard(c)));
     timed.forEach((t, i) => {
       const c = cardFor(t);
       if (i === 0) c.classList.add('c-first');

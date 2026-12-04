@@ -45,6 +45,10 @@ body.night .wrap{opacity:.35}
   .wrap{grid-template-columns:minmax(0,2.2fr) minmax(300px,1fr);align-items:start;padding:20px 20px 28px;gap:18px}
   .top,.legend,footer{grid-column:1 / -1}
 }
+/* スマホ・タブレット縦：日付を押すと一覧が下から出るので、カレンダーの下には出さない（同じものが2か所に出ないように） */
+@media (max-width:899px){
+  body:not(.kiosk) #detail{display:none}
+}
 
 /* 上の操作 */
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
