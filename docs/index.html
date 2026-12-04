@@ -453,6 +453,8 @@ button.arow,button.sec{background:transparent}
 #sheetBody .mk b{color:var(--warn)}
 .sh-acts{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .sh-go{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--text);color:var(--bg);font-size:16px;font-weight:700;text-decoration:none}
+.sh-back{position:sticky;top:-10px;z-index:1;align-self:stretch;text-align:left;font:inherit;font-size:15px;font-weight:700;color:var(--text);background:var(--card);border:0;border-bottom:1px solid var(--line);padding:8px 0 10px;margin-bottom:-2px;min-height:44px;cursor:pointer}
+.sh-back:hover{color:var(--muted)}
 .sh-close{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:15px;cursor:pointer}
 html.sheet-open,html.sheet-open body{overflow:hidden}
 </style>
@@ -702,6 +704,10 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
     const S = srcMap(), src = S[e.s] || { name: '', color: '#adb5bd' };
     const box = document.getElementById('sheetBody');
     box.textContent = '';
+    // 一つ前に戻るボタンはいつも上の左（月間カレンダーと同じ形）
+    const back = el('button', 'sh-back', (!day || day === curDay) ? '‹ 今日の予定に戻る' : '‹ 1週間の予定に戻る');
+    back.type = 'button'; back.addEventListener('click', closeSheet);
+    box.append(back);
     const head = el('div', 'sh-src');
     if (e.major) {   // 大きな祭り・大会は、情報元の名前（勾当台公園）ではなく「大きな祭り・大会」と出す
       head.append(el('span', 'sh-star', '★'), document.createTextNode('定禅寺通りの大きな祭り・大会'));
@@ -735,10 +741,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
       a.href = e.url; a.target = '_blank'; a.rel = 'noopener';
       acts.append(a);
     }
-    const close = el('button', 'sh-close', '閉じる');
-    close.type = 'button'; close.addEventListener('click', closeSheet);
-    acts.append(close);
-    box.append(acts);
+    if (acts.children.length) box.append(acts);
     document.getElementById('sheet').hidden = false;
     document.documentElement.classList.add('sheet-open');
   }

@@ -126,7 +126,8 @@ body.night .wrap{opacity:.35}
 .sh-go{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--text);color:var(--bg);font-size:16px;font-weight:700;text-decoration:none}
 .sh-close{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:15px;cursor:pointer}
 html.sheet-open,html.sheet-open body{overflow:hidden}
-.sh-back{align-self:flex-start;font:inherit;font-size:14px;color:var(--text);background:transparent;border:0;padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.sh-back{position:sticky;top:-10px;z-index:1;align-self:stretch;text-align:left;font:inherit;font-size:15px;font-weight:700;color:var(--text);background:var(--card);border:0;border-bottom:1px solid var(--line);padding:8px 0 10px;margin-bottom:-2px;min-height:44px;cursor:pointer}
+.sh-back:hover{color:var(--muted)}
 #sheetBody h2{margin:0;font-size:20px;display:flex;align-items:baseline;gap:8px}
 #sheetBody .evs{margin:0;padding:0}
 #sheetBody .ev{background:var(--bg)}
@@ -379,11 +380,9 @@ footer #status{display:none}
     const src = SRC[e.s] || { name: '', color: '#adb5bd' };
     const box = document.getElementById('sheetBody');
     box.textContent = '';
-    if (backDay) {   // 日の一覧から開いたときは、一覧に戻れる
-      const bk = el('button', 'sh-back', `‹ ${md(backDay)}（${WD[dow(backDay)]}）の予定に戻る`);
-      bk.type = 'button'; bk.addEventListener('click', () => openDaySheet(backDay));
-      box.append(bk);
-    }
+    // 一つ前に戻るボタンはいつも上の左（日の一覧から開いたときはその一覧へ、それ以外はカレンダーへ）
+    if (backDay) addBack(box, `${md(backDay)}（${WD[dow(backDay)]}）の予定に戻る`, () => openDaySheet(backDay));
+    else addBack(box, 'カレンダーに戻る', closeSheet);
     const head = el('div', 'sh-src');
     if (e.major) head.append(el('span', 'sh-star', '★'), document.createTextNode('定禅寺通りの大きな祭り・大会'));
     else {
@@ -417,10 +416,9 @@ footer #status{display:none}
     }
     const acts = el('div', 'sh-acts');
     if (e.url) { const a = el('a', 'sh-go', '公式ページを開く ↗'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener'; acts.append(a); }
-    const close = el('button', 'sh-close', '閉じる'); close.type = 'button'; close.addEventListener('click', closeSheet);
-    acts.append(close);
-    box.append(acts);
+    if (acts.children.length) box.append(acts);
     document.getElementById('sheet').hidden = false;
+    document.querySelector('.sheet-panel').scrollTop = 0;
     document.documentElement.classList.add('sheet-open');
   }
   // スマホ・タブレット縦：日付を押したら、その日の一覧を下から出す（カレンダーの下まで探しに行かなくてよいように）
@@ -428,17 +426,27 @@ footer #status{display:none}
   function openDaySheet(day) {
     const box = document.getElementById('sheetBody');
     box.textContent = '';
+    addBack(box, 'カレンダーに戻る', closeSheet);
     buildDay(box, day, true);
     document.getElementById('sheet').hidden = false;
     document.documentElement.classList.add('sheet-open');
     document.querySelector('.sheet-panel').scrollTop = 0;
   }
+  // 上の左の「‹ 〜に戻る」。灰色の部分のタップや Esc も同じ所へ戻る
+  let sheetBack = null;
+  function addBack(box, label, fn) {
+    const b = el('button', 'sh-back', '‹ ' + label);
+    b.type = 'button'; b.addEventListener('click', fn);
+    box.append(b); sheetBack = fn;
+  }
+  function sheetGoBack() { (sheetBack || closeSheet)(); }
   function closeSheet() {
+    sheetBack = null;
     document.getElementById('sheet').hidden = true;
     document.documentElement.classList.remove('sheet-open');
   }
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeSheet(); });
-  document.getElementById('sheetBg').addEventListener('click', closeSheet);
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !document.getElementById('sheet').hidden) sheetGoBack(); });
+  document.getElementById('sheetBg').addEventListener('click', sheetGoBack);
   const hm = t => t.h >= 24 ? `深夜${t.h - 24}:${pad(t.m)}` : `${t.h}:${pad(t.m)}`;   // 26:00 → 深夜2:00
 
   // 健診：女性・男性ごとに、午前・午後をやっているか（土曜は午前のみ）。予定表にない日は null
