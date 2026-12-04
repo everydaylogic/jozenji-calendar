@@ -435,7 +435,7 @@ button.arow,button.sec{background:transparent}
 .sheet[hidden]{display:none}
 .sheet-bg{position:absolute;inset:0;background:rgba(10,12,15,.5)}
 .sheet-panel{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:86vh;overflow:auto;
-  background:var(--card);color:var(--text);border-radius:20px 20px 0 0;padding:10px 20px max(22px,env(safe-area-inset-bottom));
+  background:var(--card);color:var(--text);border-radius:20px 20px 0 0;padding:10px 20px 0;
   user-select:text;-webkit-user-select:text;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
 .sh-grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
 #sheetBody{display:flex;flex-direction:column;gap:12px}
@@ -453,8 +453,11 @@ button.arow,button.sec{background:transparent}
 #sheetBody .mk b{color:var(--warn)}
 .sh-acts{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .sh-go{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--text);color:var(--bg);font-size:16px;font-weight:700;text-decoration:none}
-.sh-back{position:sticky;top:-10px;z-index:1;align-self:stretch;text-align:left;font:inherit;font-size:15px;font-weight:700;color:var(--text);background:var(--card);border:0;border-bottom:1px solid var(--line);padding:8px 0 10px;margin-bottom:-2px;min-height:44px;cursor:pointer}
-.sh-back:hover{color:var(--muted)}
+/* 下にいつも残る操作の欄（公式ページ・戻る）。一覧が長くてもスクロールで隠れない */
+.sh-foot{position:sticky;bottom:0;z-index:1;display:flex;flex-direction:column;gap:8px;margin-top:4px;
+  padding:12px 0 max(22px,env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -10px 12px -10px rgba(0,0,0,.18)}
+.sh-back{min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.sh-back:hover{background:var(--line)}
 .sh-close{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:15px;cursor:pointer}
 html.sheet-open,html.sheet-open body{overflow:hidden}
 </style>
@@ -704,10 +707,6 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
     const S = srcMap(), src = S[e.s] || { name: '', color: '#adb5bd' };
     const box = document.getElementById('sheetBody');
     box.textContent = '';
-    // 一つ前に戻るボタンはいつも上の左（月間カレンダーと同じ形）
-    const back = el('button', 'sh-back', (!day || day === curDay) ? '‹ 今日の予定に戻る' : '‹ 1週間の予定に戻る');
-    back.type = 'button'; back.addEventListener('click', closeSheet);
-    box.append(back);
     const head = el('div', 'sh-src');
     if (e.major) {   // 大きな祭り・大会は、情報元の名前（勾当台公園）ではなく「大きな祭り・大会」と出す
       head.append(el('span', 'sh-star', '★'), document.createTextNode('定禅寺通りの大きな祭り・大会'));
@@ -735,13 +734,16 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
     }
     if (e.venue) box.append(el('div', 'sh-row', `会場：${e.venue}`));
     if (e.kisei) box.append(kiseiLine(e.kisei));
-    const acts = el('div', 'sh-acts');
+    const acts = el('div', 'sh-foot');   // 下にいつも残る操作の欄（月間カレンダーと同じ形）
     if (e.url) {
       const a = el('a', 'sh-go', '公式ページを開く ↗');
       a.href = e.url; a.target = '_blank'; a.rel = 'noopener';
       acts.append(a);
     }
-    if (acts.children.length) box.append(acts);
+    const back = el('button', 'sh-back', (!day || day === curDay) ? '‹ 今日の予定に戻る' : '‹ 1週間の予定に戻る');
+    back.type = 'button'; back.addEventListener('click', closeSheet);
+    acts.append(back);
+    box.append(acts);
     document.getElementById('sheet').hidden = false;
     document.documentElement.classList.add('sheet-open');
   }

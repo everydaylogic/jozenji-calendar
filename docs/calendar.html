@@ -105,7 +105,7 @@ body.night .wrap{opacity:.35}
 .sheet[hidden]{display:none}
 .sheet-bg{position:absolute;inset:0;background:rgba(10,12,15,.5)}
 .sheet-panel{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:86vh;overflow:auto;
-  background:var(--card);color:var(--text);border-radius:20px 20px 0 0;padding:10px 20px max(22px,env(safe-area-inset-bottom));
+  background:var(--card);color:var(--text);border-radius:20px 20px 0 0;padding:10px 20px 0;
   user-select:text;-webkit-user-select:text;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
 .sh-grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
 #sheetBody{display:flex;flex-direction:column;gap:12px}
@@ -126,8 +126,11 @@ body.night .wrap{opacity:.35}
 .sh-go{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--text);color:var(--bg);font-size:16px;font-weight:700;text-decoration:none}
 .sh-close{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:15px;cursor:pointer}
 html.sheet-open,html.sheet-open body{overflow:hidden}
-.sh-back{position:sticky;top:-10px;z-index:1;align-self:stretch;text-align:left;font:inherit;font-size:15px;font-weight:700;color:var(--text);background:var(--card);border:0;border-bottom:1px solid var(--line);padding:8px 0 10px;margin-bottom:-2px;min-height:44px;cursor:pointer}
-.sh-back:hover{color:var(--muted)}
+/* 下にいつも残る操作の欄（公式ページ・戻る）。一覧が長くてもスクロールで隠れない */
+.sh-foot{position:sticky;bottom:0;z-index:1;display:flex;flex-direction:column;gap:8px;margin-top:4px;
+  padding:12px 0 max(22px,env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -10px 12px -10px rgba(0,0,0,.18)}
+.sh-back{min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.sh-back:hover{background:var(--line)}
 #sheetBody h2{margin:0;font-size:20px;display:flex;align-items:baseline;gap:8px}
 #sheetBody .evs{margin:0;padding:0}
 #sheetBody .ev{background:var(--bg)}
@@ -380,9 +383,6 @@ footer #status{display:none}
     const src = SRC[e.s] || { name: '', color: '#adb5bd' };
     const box = document.getElementById('sheetBody');
     box.textContent = '';
-    // 一つ前に戻るボタンはいつも上の左（日の一覧から開いたときはその一覧へ、それ以外はカレンダーへ）
-    if (backDay) addBack(box, `${md(backDay)}（${WD[dow(backDay)]}）の予定に戻る`, () => openDaySheet(backDay));
-    else addBack(box, 'カレンダーに戻る', closeSheet);
     const head = el('div', 'sh-src');
     if (e.major) head.append(el('span', 'sh-star', '★'), document.createTextNode('定禅寺通りの大きな祭り・大会'));
     else {
@@ -414,9 +414,11 @@ footer #status{display:none}
       if (k.url) { const a = el('a', 'mapl', '規制図 ›'); a.href = k.url; a.target = '_blank'; a.rel = 'noopener'; r.append(' ', a); }
       box.append(r);
     }
-    const acts = el('div', 'sh-acts');
-    if (e.url) { const a = el('a', 'sh-go', '公式ページを開く ↗'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener'; acts.append(a); }
-    if (acts.children.length) box.append(acts);
+    let go = null;
+    if (e.url) { go = el('a', 'sh-go', '公式ページを開く ↗'); go.href = e.url; go.target = '_blank'; go.rel = 'noopener'; }
+    // 戻るボタンは下（日の一覧から開いたときはその一覧へ、それ以外はカレンダーへ）
+    if (backDay) addBack(box, `${md(backDay)}（${WD[dow(backDay)]}）の予定に戻る`, () => openDaySheet(backDay), go);
+    else addBack(box, 'カレンダーに戻る', closeSheet, go);
     document.getElementById('sheet').hidden = false;
     document.querySelector('.sheet-panel').scrollTop = 0;
     document.documentElement.classList.add('sheet-open');
@@ -426,18 +428,20 @@ footer #status{display:none}
   function openDaySheet(day) {
     const box = document.getElementById('sheetBody');
     box.textContent = '';
-    addBack(box, 'カレンダーに戻る', closeSheet);
     buildDay(box, day, true);
+    addBack(box, 'カレンダーに戻る', closeSheet);
     document.getElementById('sheet').hidden = false;
     document.documentElement.classList.add('sheet-open');
     document.querySelector('.sheet-panel').scrollTop = 0;
   }
-  // 上の左の「‹ 〜に戻る」。灰色の部分のタップや Esc も同じ所へ戻る
+  // 下の「‹ 〜に戻る」（公式ページのボタンがあればその上に）。灰色の部分のタップや Esc も同じ所へ戻る
   let sheetBack = null;
-  function addBack(box, label, fn) {
+  function addBack(box, label, fn, go) {
+    const foot = el('div', 'sh-foot');
+    if (go) foot.append(go);
     const b = el('button', 'sh-back', '‹ ' + label);
     b.type = 'button'; b.addEventListener('click', fn);
-    box.append(b); sheetBack = fn;
+    foot.append(b); box.append(foot); sheetBack = fn;
   }
   function sheetGoBack() { (sheetBack || closeSheet)(); }
   function closeSheet() {
