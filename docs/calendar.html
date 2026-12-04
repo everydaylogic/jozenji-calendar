@@ -417,8 +417,8 @@ footer #status{display:none}
     let go = null;
     if (e.url) { go = el('a', 'sh-go', '公式ページを開く ↗'); go.href = e.url; go.target = '_blank'; go.rel = 'noopener'; }
     // 戻るボタンは下（日の一覧から開いたときはその一覧へ、それ以外はカレンダーへ）
-    if (backDay) addBack(box, `${md(backDay)}（${WD[dow(backDay)]}）の予定に戻る`, () => openDaySheet(backDay), go);
-    else addBack(box, 'カレンダーに戻る', closeSheet, go);
+    if (backDay) addBack(box, `${md(backDay)}の予定へ`, () => openDaySheet(backDay), go);
+    else addBack(box, 'カレンダーへ', closeSheet, go);
     document.getElementById('sheet').hidden = false;
     document.querySelector('.sheet-panel').scrollTop = 0;
     document.documentElement.classList.add('sheet-open');
@@ -429,7 +429,7 @@ footer #status{display:none}
     const box = document.getElementById('sheetBody');
     box.textContent = '';
     buildDay(box, day, true);
-    addBack(box, 'カレンダーに戻る', closeSheet);
+    addBack(box, 'カレンダーへ', closeSheet);
     document.getElementById('sheet').hidden = false;
     document.documentElement.classList.add('sheet-open');
     document.querySelector('.sheet-panel').scrollTop = 0;

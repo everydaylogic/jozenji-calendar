@@ -740,7 +740,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
       a.href = e.url; a.target = '_blank'; a.rel = 'noopener';
       acts.append(a);
     }
-    const back = el('button', 'sh-back', (!day || day === curDay) ? '‹ 今日の予定に戻る' : '‹ 1週間の予定に戻る');
+    const back = el('button', 'sh-back', (!day || day === curDay) ? '‹ 今日の予定へ' : '‹ 1週間の予定へ');
     back.type = 'button'; back.addEventListener('click', closeSheet);
     acts.append(back);
     box.append(acts);
