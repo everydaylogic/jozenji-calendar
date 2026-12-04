@@ -126,6 +126,10 @@ body.night .wrap{opacity:.35}
 .sh-go{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--text);color:var(--bg);font-size:16px;font-weight:700;text-decoration:none}
 .sh-close{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:15px;cursor:pointer}
 html.sheet-open,html.sheet-open body{overflow:hidden}
+.sh-back{align-self:flex-start;font:inherit;font-size:14px;color:var(--text);background:transparent;border:0;padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#sheetBody h2{margin:0;font-size:20px;display:flex;align-items:baseline;gap:8px}
+#sheetBody .evs{margin:0;padding:0}
+#sheetBody .ev{background:var(--bg)}
 .sg{display:flex;flex-wrap:wrap;gap:3px;padding:2px 4px 5px;align-content:flex-start}
 .sg.out{opacity:.45}
 .sg .row{display:inline-flex;align-items:center}
@@ -179,7 +183,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 .ev .ti{font-size:15px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
 .ev .vn{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--sub)}
 .ev .vn i{width:9px;height:9px;border-radius:3px;background:var(--c);flex:none}
-.ev .pd{font-size:11px;color:var(--muted);border:1px solid #3a3f48;border-radius:3px;padding:0 5px;align-self:flex-start;white-space:nowrap}
+.ev .pd{font-size:11px;color:var(--muted);border:1px solid #3a3f48;border-radius:3px;padding:0 5px;justify-self:start;white-space:nowrap}
 .none{color:var(--muted);font-size:14px;margin:0}
 
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);align-items:center}
@@ -371,10 +375,15 @@ footer #status{display:none}
   // ---- 予定の詳細（下から出る。今日の画面と同じ作り）
   const fullDate = s => { const [, m, d] = parts(s); return `${m}月${d}日（${WD[dowOfIso(s)]}）`; };
   const shortDate = s => `${md(s)}（${WD[dowOfIso(s)]}）`;
-  function openSheet(e, day) {
+  function openSheet(e, day, backDay) {
     const src = SRC[e.s] || { name: '', color: '#adb5bd' };
     const box = document.getElementById('sheetBody');
     box.textContent = '';
+    if (backDay) {   // 日の一覧から開いたときは、一覧に戻れる
+      const bk = el('button', 'sh-back', `‹ ${md(backDay)}（${WD[dow(backDay)]}）の予定に戻る`);
+      bk.type = 'button'; bk.addEventListener('click', () => openDaySheet(backDay));
+      box.append(bk);
+    }
     const head = el('div', 'sh-src');
     if (e.major) head.append(el('span', 'sh-star', '★'), document.createTextNode('定禅寺通りの大きな祭り・大会'));
     else {
@@ -413,6 +422,16 @@ footer #status{display:none}
     box.append(acts);
     document.getElementById('sheet').hidden = false;
     document.documentElement.classList.add('sheet-open');
+  }
+  // スマホ・タブレット縦：日付を押したら、その日の一覧を下から出す（カレンダーの下まで探しに行かなくてよいように）
+  const DAY_SHEET_MQ = '(max-width: 899px)';
+  function openDaySheet(day) {
+    const box = document.getElementById('sheetBody');
+    box.textContent = '';
+    buildDay(box, day, true);
+    document.getElementById('sheet').hidden = false;
+    document.documentElement.classList.add('sheet-open');
+    document.querySelector('.sheet-panel').scrollTop = 0;
   }
   function closeSheet() {
     document.getElementById('sheet').hidden = true;
@@ -542,6 +561,11 @@ footer #status{display:none}
   function renderDetail() {
     const box = document.getElementById('detail');
     box.textContent = '';
+    buildDay(box, sel, false);
+  }
+
+  // その日の健診と予定の一覧を box の中に作る。inSheet：スマホで下から出す一覧のとき（予定を押すと詳細に切り替え、戻れる）
+  function buildDay(box, sel, inSheet) {
     const h = el('h2', '', `${md(sel)}（${WD[dow(sel)]}）`);
     const hol = holidayName(sel);
     if (hol) h.append(el('span', 'hol', hol));
@@ -584,14 +608,16 @@ footer #status{display:none}
         }
         m.append(r);
       }
+      // 会期は場所の下に小さく（右の列にすると題名と場所の幅が狭くなり、場所が3段に折り返すため）
+      if (e.start !== e.end) m.insertBefore(el('span', 'pd', `${md(e.start)}〜${md(e.end)}`), vn.nextSibling);
       li.append(tm, m);
-      if (e.start !== e.end) li.append(el('span', 'pd', `${md(e.start)}〜${md(e.end)}`));
       // タップすると、その予定の詳細を画面の下から出す（題名を全部読める。公式ページはそこから開く）
       li.classList.add('lk');
       li.tabIndex = 0; li.setAttribute('role', 'button');
       li.append(el('span', 'go', '›'));
-      li.addEventListener('click', () => openSheet(e, sel));
-      li.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openSheet(e, sel); } });
+      const open = () => openSheet(e, sel, inSheet ? sel : '');
+      li.addEventListener('click', open);
+      li.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } });
       ul.append(li);
     });
     box.append(ul);
@@ -636,6 +662,7 @@ footer #status{display:none}
     const selYm = sel.slice(0, 7);
     if (selYm !== ym && months.includes(selYm)) ym = selYm;
     renderMonth(); renderDetail();
+    if (matchMedia(DAY_SHEET_MQ).matches) openDaySheet(sel);
   });
   document.getElementById('prev').addEventListener('click', () => { const i = months.indexOf(ym); if (i > 0) { ym = months[i - 1]; renderMonth(); } });
   document.getElementById('next').addEventListener('click', () => { const i = months.indexOf(ym); if (i < months.length - 1) { ym = months[i + 1]; renderMonth(); } });

@@ -418,6 +418,9 @@ button.arow,button.sec{background:transparent}
 #ahead .dayg.tmr .arow .when,#ahead .dayg.tmr .arow .name{font-size:14px;font-weight:700}
 #ahead .dayg .arow+.arow{border-top:1px solid var(--line)}
 #ahead .anone{font-size:12px;padding-top:6px;padding-bottom:6px}
+/* 今日の予定の間の線（押せるボタンの枠を消す設定より後に書いて、線を残す） */
+.page>button.card{border-top:1px solid var(--line)}
+.page>button.card.c-first,.page>button.card:first-child{border-top:0}
 /* スマホ：1週間の行は2行に。1行目に時刻と題名、2行目に会場と開場（題名を長く見せつつ、会場も文字で出す） */
 @media (max-width:600px){
   #ahead .dayg .arow{display:grid;grid-template-columns:auto 10px minmax(0,1fr) auto;column-gap:9px;row-gap:1px;align-items:center;padding:6px 4px}
