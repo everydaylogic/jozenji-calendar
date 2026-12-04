@@ -53,7 +53,8 @@ body.night .wrap{opacity:.35}
 .btn{font:inherit;font-size:15px;font-weight:700;color:var(--text);background:var(--card);border:1px solid #3a3f48;
   border-radius:8px;min-width:44px;height:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;
   text-decoration:none;cursor:pointer}
-.btn:disabled{opacity:.3;cursor:default}
+/* 押せないとき：形は同じまま、枠と文字を薄く（左右の見た目をそろえる） */
+.btn:disabled{opacity:1;cursor:default;color:var(--muted);background:transparent;border-style:dashed}
 .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* カレンダー */

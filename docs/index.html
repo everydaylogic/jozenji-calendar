@@ -383,6 +383,50 @@ button.arow,button.sec{background:transparent}
 #ahead .dayg.tmr .arow .name{font-size:13px;font-weight:700;color:var(--text)}
 #ahead .dayg.tmr .arow .vn{font-size:11px}
 #ahead .lk .go{font-size:17px;padding-left:2px}
+/* ---- 見直し（2026-12-04）：文字の大きさは 12・14・16・20・28 の5段階 ---- */
+/* 見出し：日付と曜日が主役、時計は小さく */
+.date b{font-size:28px}
+.clock{font-size:16px;font-weight:400;color:var(--muted);align-self:flex-end;padding-bottom:2px}
+.date span{font-size:14px}
+.sech{font-size:20px}
+/* 祭りの帯：名前／今日の時間／期間と場所 の3行 */
+.major .mt{font-size:16px}
+.major .ms{font-size:14px}
+.major .mw{font-size:16px}
+.major .mr{display:flex;flex-wrap:wrap;column-gap:12px;font-size:14px;color:var(--sub)}
+.major .mk{font-size:14px}
+/* 今日の予定：1枚の板にまとめ、中を線で区切る */
+.page>.card{border-radius:0;margin-top:-8px;border-top:1px solid var(--line);padding:12px 14px}
+.page>.card.c-first{border-radius:12px 12px 0 0;margin-top:0;border-top:0}
+.page>.card.c-last{border-bottom-left-radius:12px;border-bottom-right-radius:12px}
+.page>.card:first-child{margin-top:0}
+[data-theme="light"] .page>.card{box-shadow:none}
+[data-theme="light"] .page>.card.c-first{box-shadow:0 -1px 2px rgba(0,0,0,.04)}
+.card .title{font-size:16px}
+.card .t b{font-size:20px}
+.card .t span{font-size:12px}
+/* 会期中の行 */
+.page>.og .name{font-size:14px}
+.page>.og .when{font-size:14px}
+/* 1週間：行を押しやすい高さに。題名を長く見せるため、スマホでは会場と開場を出さない（詳細で見られる） */
+#ahead .dayh,#ahead .dayg.tmr .dayh,#ahead .dayg:not(.tmr) .dayh{font-size:14px}
+#ahead .dayh .cl{font-size:12px}
+#ahead .dayh .cl .gap{display:inline-block;width:10px}
+#ahead .dayg .arow,#ahead .dayg.tmr .arow,#ahead .dayg:not(.tmr) .arow{min-height:40px;padding:0 4px}
+#ahead .dayg .arow .when,#ahead .dayg:not(.tmr) .arow .when{font-size:14px}
+#ahead .dayg .arow .name,#ahead .dayg:not(.tmr) .arow .name{font-size:14px}
+#ahead .dayg.tmr .arow .when,#ahead .dayg.tmr .arow .name{font-size:14px;font-weight:700}
+#ahead .dayg .arow+.arow{border-top:1px solid var(--line)}
+#ahead .anone{font-size:12px;padding-top:6px;padding-bottom:6px}
+/* スマホ：1週間の行は2行に。1行目に時刻と題名、2行目に会場と開場（題名を長く見せつつ、会場も文字で出す） */
+@media (max-width:600px){
+  #ahead .dayg .arow{display:grid;grid-template-columns:auto 10px minmax(0,1fr) auto;column-gap:9px;row-gap:1px;align-items:center;padding:6px 4px}
+  #ahead .arow .when{grid-row:1 / span 2;align-self:start;padding-top:1px}
+  #ahead .arow>span:nth-child(2){grid-row:1}
+  #ahead .arow .name{grid-column:3;grid-row:1}
+  #ahead .arow .vn{grid-column:3;grid-row:2;max-width:none;font-size:12px}
+  #ahead .arow .go{grid-column:4;grid-row:1 / span 2}
+}
 /* 予定の詳細（下から出る） */
 .sheet{position:fixed;inset:0;z-index:20}
 .sheet[hidden]{display:none}
@@ -800,15 +844,16 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
     if (!force && key === lastKey) return;
     lastKey = key;
 
-    document.getElementById('d').textContent = `${n.mo}/${n.d}`;
+    document.getElementById('d').textContent = `${n.mo}月${n.d}日（${WEEK[n.wd]}）`;
     const { clinic, timed, ongoing } = classify(today, nowMin);
     const total = timed.length + ongoing.length;
     renderWx(today, n);
     renderClinic(today, n);
     renderMajors(today);
     const hol = holidayName(today);
-    const wtxt = `${WEEK[n.wd]}曜日${hol ? `（${hol}）` : ''}`;
-    document.getElementById('w').textContent = data ? `${wtxt} · 今日の予定 ${total}件` : wtxt;
+    // 曜日は日付の横に出すので、ここは祝日名と今日の件数だけ
+    const wtxt = data ? `今日の予定 ${total}件` : '読み込み中…';
+    document.getElementById('w').textContent = hol ? `${hol}　${wtxt}` : wtxt;
 
     const badges = document.getElementById('badges');
     badges.textContent = '';
@@ -830,7 +875,12 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 
     const blocks = [];
     clinic.forEach(c => blocks.push(clinicCard(c)));
-    timed.forEach(t => blocks.push(cardFor(t)));
+    timed.forEach((t, i) => {
+      const c = cardFor(t);
+      if (i === 0) c.classList.add('c-first');
+      if (i === timed.length - 1) c.classList.add('c-last');
+      blocks.push(c);
+    });
     if (ongoing.length) {   // 会期中の見出しと行は、1枚の板に見えるよう印を付ける
       blocks.push(el('div', 'sec og og-h', '会期中'));
       ongoing.forEach((o, i) => { const r = rowFor(o); r.classList.add('og'); if (i === ongoing.length - 1) r.classList.add('og-last'); blocks.push(r); });
@@ -880,7 +930,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
     const parts = [];
     if (data && data.data_updated_at) parts.push(`予定 ${md(data.data_updated_at.slice(0, 10))} ${data.data_updated_at.slice(11, 16)}更新`);
     if (wx) parts.push(`天気 気象庁 ${wx.published.slice(0, 10) === today ? '' : md(wx.published.slice(0, 10)) + ' '}${+wx.published.slice(11, 13)}時発表`);
-    st.textContent = parts.join(' · ');
+    st.textContent = parts.join('　');
     document.getElementById('stline').textContent = st.textContent;   // スマホは一覧の下に出す
   }
 
@@ -1103,9 +1153,13 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
         if (e.end > e.start) rest.push(`${md(e.end)}（${wd(e.end)}）まで`);
       }
       sub.append(el('b', 'mw', when));
-      if (venue) rest.push(venue);
-      rest.forEach(r => sub.append(document.createTextNode(' · '), el('span', 'nw', r)));
       mb.append(sub);
+      if (venue) rest.push(venue);
+      if (rest.length) {
+        const r3 = el('span', 'mr');
+        rest.forEach(r => r3.append(el('span', 'nw', r)));
+        mb.append(r3);
+      }
       if (e.kisei) mb.append(kiseiLine(e.kisei));
       box.append(linkTo(b, e, today));
     }
@@ -1158,7 +1212,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
         cl.append(el('span', '', '健診 '));
         st.forEach((s, i) => {
           const kind = s === 'open' && wd !== 6 ? 'full' : (s === 'open' || s === 'pm_closed') ? 'am' : 'shut';
-          if (i) cl.append(document.createTextNode(' · '));
+          if (i) cl.append(el('span', 'gap'));
           cl.append(document.createTextNode((c.floors[i] || '').replace(/（.*/, '').replace('性', '') + ' '), el('b', kind, CL_WORD[kind]));
         });
         if (st.every(s => s === 'closed')) { cl.className = 'cl off'; cl.textContent = '健診 休診'; }
@@ -1177,7 +1231,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
         const r = el('div', 'arow' + (e.major ? ' amajor' : ''));
         r.append(el('span', 'when', t ? hm(t) : e.end > e.start ? `〜${md(e.end)}` : '終日'),
           dot((S[e.s] || {}).color || '#adb5bd'), el('span', 'name', e.title),
-          el('span', 'vn', (e.major ? venueShort(e.venue) : shortVenue(e.s, S)) + (t && t.open ? ` · 開場${hm(t.open)}` : '')));
+          el('span', 'vn', (e.major ? venueShort(e.venue) : shortVenue(e.s, S)) + (t && t.open ? `　開場${hm(t.open)}` : '')));
         return linkTo(r, e, day);
       });
       rows.forEach(r => g.append(r));
