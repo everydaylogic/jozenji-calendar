@@ -57,7 +57,7 @@
    "time": "18:00～20:00",
    "venue": "勾当台公園",
    "url": "https://sendaihikape.jp/overview/",
-   "note": "サンタ見つけ、シール集め、写真撮影",
+   "note": "サンタ探しからプレゼント",
    "big": true,
    "is_new": false
   },
@@ -70,7 +70,7 @@
    "url": "https://sendaihikape.jp/overview/",
    "note": "コンサート",
    "big": true,
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "陸上自衛隊東北方面音楽隊コンサート",
@@ -84,13 +84,13 @@
    "is_new": false
   },
   {
-   "title": "STARLIGHT☆ECHOES（アカペラコンサート）",
+   "title": "STARLIGHT☆ECHOES",
    "date_start": "2026-12-12",
    "date_end": "2026-12-13",
-   "time": "",
+   "time": "アカペラコンサート：12月12日（土）、13日（日）",
    "venue": "勾当台公園ビックテント",
    "url": "https://sendaihikape.jp/overview/",
-   "note": "コンサート",
+   "note": "アカペラコンサート",
    "big": true,
    "is_new": false
   },
@@ -137,7 +137,7 @@
    "note": "仙台市の大会案内",
    "big": true,
    "major": true,
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "仙台・青葉まつり",
@@ -161,12 +161,12 @@
    "note": "毎年8月6日〜8日",
    "big": true,
    "major": true,
-   "is_new": true
+   "is_new": false
   }
  ],
- "fetched_at": "2026-12-03T08:40:20+09:00",
+ "fetched_at": "2026-12-06T11:47:31+09:00",
  "kind": "park",
- "last_ok_at": "2026-12-03T08:40:20+09:00",
+ "last_ok_at": "2026-12-06T11:47:31+09:00",
  "message": "",
  "name": "勾当台公園",
  "ok": true,
