@@ -343,6 +343,12 @@ def parse_hall_events(html: str, base: str) -> list[dict]:
             except ValueError:
                 de = ""
         time_s = re.sub(r"\s+", " ", dtxt[len(head):]).strip()
+        if not time_s:
+            # 展示会などは「開場」「開演」が付かず、日付のすぐ後に「10:00～17:00(最終日は15:00まで)」と続く。
+            # 会期の読み方は変えず、時刻が空のときだけ、最初の「HH:MM」から後ろを時刻として使う
+            tm = re.search(r"\d{1,2}:\d{2}", head)
+            if tm:
+                time_s = re.sub(r"\s+", " ", head[tm.start():]).strip().replace("~", "〜")
         status = info.select_one(".event-list__info__status")
         ticket = info.select_one(".event-list__info__ticket")
         note = " ".join(x for x in [nf(status.get_text(" ", strip=True)) if status else "",
