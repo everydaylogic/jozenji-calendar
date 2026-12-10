@@ -142,7 +142,7 @@ footer .fl #status{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .ctab .fs{display:flex;flex-wrap:wrap;column-gap:16px;row-gap:2px;min-width:0}
 .ctab .f{font-size:15px;color:var(--sub)}
 .ctab .f b{margin-left:6px;font-weight:700}
-.ctab .full{color:#6cc47e}.ctab .am{color:#e6b84c}.ctab .shut{color:#7d8784;font-weight:400}
+.ctab .full{color:#6cc47e}.ctab .am{color:#e6b84c}.ctab .shut{color:#8a948f;font-weight:400}
 /* タブレットでは天気の横の狭い欄なので、女性・男性を2行に */
 @media (min-width: 560px) { .top3 .ctab{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px}
   .top3 .ctab .fs{flex-direction:column} .top3 .ctab .f{font-size:16px} }
@@ -243,22 +243,22 @@ html:not(.kiosk) footer{position:sticky;bottom:0;z-index:2;background:var(--bg);
 /* ===== 白ベース（ライト） ===== */
 :root{--btn-line:#3a3f48}
 :root[data-theme="light"]{
-  --bg:#f4f5f7; --card:#ffffff; --line:#dde1e6; --text:#1b1f24; --sub:#454b53; --muted:#6b727c;
+  --bg:#f4f5f7; --card:#ffffff; --line:#dde1e6; --text:#1b1f24; --sub:#454b53; --muted:#5f6670;
   --clinic-bg:#e8f5ec; --clinic-text:#1f7a3a; --warn:#c25e00; --btn-line:#ccd1d7;
 }
 [data-theme="light"] body.night #app{opacity:1}
 [data-theme="light"] .badge.clinic{border-color:#b9dfc2}
 [data-theme="light"] .badge.warn{border-color:#f1c9a0;background:#fff6ec}
 [data-theme="light"] .wxd,[data-theme="light"] .card,[data-theme="light"] .ctab{box-shadow:0 1px 2px rgba(0,0,0,.07)}
-[data-theme="light"] .wxd .tp .hi{color:#d9480f}
-[data-theme="light"] .wxd .tp .lo,[data-theme="light"] .wxd .pp b.wet{color:#1c7ed6}
+[data-theme="light"] .wxd .tp .hi{color:#c2410c}
+[data-theme="light"] .wxd .tp .lo,[data-theme="light"] .wxd .pp b.wet{color:#1971c2}
 [data-theme="light"] .tag,[data-theme="light"] .cbtn{border-color:var(--btn-line)}
 [data-theme="light"] .pager i{background:#ccd1d7}
-[data-theme="light"] .ctab .full{color:#2b8a3e}
-[data-theme="light"] .ctab .am{color:#a86400}
-[data-theme="light"] .ctab .shut{color:#868e96}
-[data-theme="light"] .dayh.sun{color:#e03131}
-[data-theme="light"] .dayh.sat{color:#1c7ed6}
+[data-theme="light"] .ctab .full{color:#237032}
+[data-theme="light"] .ctab .am{color:#8a5a00}
+[data-theme="light"] .ctab .shut{color:#5f6670}
+[data-theme="light"] .dayh.sun{color:#c92a2a}
+[data-theme="light"] .dayh.sat{color:#1864ab}
 [data-theme="light"] #ahead{box-shadow:0 1px 2px rgba(0,0,0,.07)}
 /* スマホ：画面下の帯はボタンだけ。更新日時は1週間の一覧の下に出す */
 .stline{display:none}
@@ -301,14 +301,14 @@ footer .thmenu{left:0;right:auto}
 
 /* 1週間の健診の色：今日の欄・月間と同じ意味（緑＝午前・午後、黄＝午前のみ、灰＝休診）。明後日以降は控えめ、明日ははっきり */
 .dayh .cl b{font-weight:400}
-.dayh .cl .full{color:#5c9e6c}
+.dayh .cl .full{color:#6cc47e}
 .dayh .cl .am{color:#b89548}
 .dayg.tmr .dayh .cl .full{color:#6cc47e;font-weight:700}
 .dayg.tmr .dayh .cl .am{color:#e6b84c;font-weight:700}
-[data-theme="light"] .dayh .cl .full{color:#4a8a5a}
-[data-theme="light"] .dayh .cl .am{color:#a37a2a}
-[data-theme="light"] .dayg.tmr .dayh .cl .full{color:#2b8a3e}
-[data-theme="light"] .dayg.tmr .dayh .cl .am{color:#a86400}
+[data-theme="light"] .dayh .cl .full{color:#2f7a45}
+[data-theme="light"] .dayh .cl .am{color:#8a5a00}
+[data-theme="light"] .dayg.tmr .dayh .cl .full{color:#237032}
+[data-theme="light"] .dayg.tmr .dayh .cl .am{color:#8a5a00}
 /* 定禅寺通りの大きな祭りの帯（今日の欄の上） */
 :root{--major-bg:#2a2412;--major-line:#5e4b17;--major-text:#ffd24d}
 [data-theme="light"]{--major-bg:#fff5d6;--major-line:#ecd089;--major-text:#8a5a00}

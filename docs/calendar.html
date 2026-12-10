@@ -32,7 +32,7 @@
 <style>
 :root{
   --bg:#0f1115; --surface:#16191e; --card:#1a1d23; --line:#2a2e36; --text:#f3f4f6; --sub:#c9ccd1; --muted:#9aa0a8;
-  --sun:#ff8a8a; --sat:#7eaef2; --ok:#6cc47e; --am:#e6b84c; --warn:#f0a457; --off:#6f7a75; --sel:#2c2716; --accent:#4dabf7;
+  --sun:#ff8a8a; --sat:#7eaef2; --ok:#6cc47e; --am:#e6b84c; --warn:#f0a457; --off:#8a948f; --sel:#2c2716; --accent:#4dabf7;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);
@@ -181,6 +181,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 .clin .f{font-size:15px;color:var(--sub)}
 .clin .f b{margin-left:6px;font-weight:700}
 .clin .full{color:var(--ok)}.clin .am{color:var(--am)}.clin .shut{color:var(--off);font-weight:400}
+[data-theme="light"] .clin .shut{color:var(--muted)}   /* 緑の帯の上でも読める濃さに */
 .evs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .ev{display:flex;gap:10px;background:var(--card);border-radius:8px;padding:8px 10px}
 .ev .tm{width:60px;flex:none;display:flex;flex-direction:column}
@@ -203,8 +204,8 @@ footer{font-size:11px;color:var(--muted);display:flex;justify-content:space-betw
 /* ===== 白ベース（ライト） ===== */
 :root{--btn-line:#3a3f48}
 :root[data-theme="light"]{
-  --bg:#f4f5f7; --surface:#ffffff; --card:#ffffff; --line:#dde1e6; --text:#1b1f24; --sub:#454b53; --muted:#6b727c;
-  --sun:#e03131; --sat:#1c7ed6; --ok:#2b8a3e; --am:#a86400; --warn:#c25e00; --off:#9aa1a8; --sel:#fff3c4; --accent:#1c7ed6; --btn-line:#ccd1d7;
+  --bg:#f4f5f7; --surface:#ffffff; --card:#ffffff; --line:#dde1e6; --text:#1b1f24; --sub:#454b53; --muted:#5f6670;
+  --sun:#c92a2a; --sat:#1864ab; --ok:#237032; --am:#8a5a00; --warn:#c25e00; --off:#6f767e; --sel:#fff3c4; --accent:#1971c2; --btn-line:#ccd1d7;
 }
 [data-theme="light"] body.night .wrap{opacity:1}
 [data-theme="light"] .btn,[data-theme="light"] .ev .pd{border-color:var(--btn-line)}
