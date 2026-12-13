@@ -16,10 +16,11 @@
    "title": "横山だいすけ My Songs Concert",
    "date_start": "2026-12-06",
    "date_end": "",
-   "time": "開場14:30 開演15:00",
+   "time": "開演15:00",
    "venue": "東京エレクトロンホール宮城",
-   "url": "https://miyagi-hall.jp/events/18250/",
-   "note": "発売中 S席 6,500円、A席 6,000円、当日学生券(大学生・",
+   "url": "https://miyagi-hall.jp/schedules/22222/",
+   "note": "MIN-ON仙台",
+   "from_schedule": true,
    "is_new": false
   },
   {
@@ -59,11 +60,11 @@
    "title": "第13回定禅寺フォトコンテスト展",
    "date_start": "2026-12-14",
    "date_end": "2026-12-20",
-   "time": "",
+   "time": "10:00〜17:00(最終日は15:00まで)",
    "venue": "東京エレクトロンホール宮城",
    "url": "https://miyagi-hall.jp/events/22239/",
    "note": "",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "仙台フィルハーモニー管弦楽団「第九」特別演奏会",
@@ -152,7 +153,7 @@
    "title": "仙台放送開局65周年記念ミュージカル『ファインディング・ネバーランド』",
    "date_start": "2027-02-05",
    "date_end": "2027-02-07",
-   "time": "",
+   "time": "18:00 / 6日(土)12:30・17:30 / 7日(日)12:00[全4回公演]",
    "venue": "東京エレクトロンホール宮城",
    "url": "https://miyagi-hall.jp/events/22023/",
    "note": "発売中 全席指定 S席16,000円、A席12,000円 ※未就学児",
@@ -169,6 +170,16 @@
    "is_new": false
   },
   {
+   "title": "トヨタ・マスター・プレイヤーズ,ウィーン",
+   "date_start": "2027-03-27",
+   "date_end": "",
+   "time": "開場18:30 開演19:00",
+   "venue": "東京エレクトロンホール宮城",
+   "url": "https://miyagi-hall.jp/events/18333/",
+   "note": "発売中 全席指定 S席8,000円 、A席6,000円、 B席4,5",
+   "is_new": true
+  },
+  {
    "title": "神韻日本公演2027",
    "date_start": "2027-03-30",
    "date_end": "2027-03-31",
@@ -179,9 +190,9 @@
    "is_new": false
   }
  ],
- "fetched_at": "2026-12-06T11:47:01+09:00",
+ "fetched_at": "2026-12-13T18:19:16+09:00",
  "kind": "llm",
- "last_ok_at": "2026-12-06T11:47:01+09:00",
+ "last_ok_at": "2026-12-13T18:19:16+09:00",
  "message": "",
  "name": "東京エレクトロンホール宮城",
  "ok": true,

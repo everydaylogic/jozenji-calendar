@@ -59,7 +59,7 @@
    "venue": "Rensa",
    "url": "http://www.rensa.jp/schedule_more/?index=3398",
    "note": "INFO NeW sTyle entertainment",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "中田裕二 / TOUR 26 \"砂上の楼閣\"",
@@ -68,7 +68,7 @@
    "time": "18:15 / 19:00",
    "venue": "Rensa",
    "url": "http://www.rensa.jp/schedule_more/?index=3348",
-   "note": "INFO ジー・アイ・ピーお問合せフォーム",
+   "note": "INFO GIP",
    "is_new": false
   },
   {
@@ -109,7 +109,7 @@
    "venue": "Rensa",
    "url": "http://www.rensa.jp/schedule_more/?index=3391",
    "note": "INFO NeW sTyle entertainment",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "マザリ 深夜全国巡業 『 二十六時ノ呪怪列島 』",
@@ -130,6 +130,16 @@
    "url": "http://www.rensa.jp/schedule_more/?index=3384",
    "note": "INFO ハルニシオン運営事務局",
    "is_new": false
+  },
+  {
+   "title": "NeW sTyle / 2026年ニュースタ年納めライブ",
+   "date_start": "2026-12-28",
+   "date_end": "",
+   "time": "18:00 / 18:35",
+   "venue": "Rensa",
+   "url": "http://www.rensa.jp/schedule_more/?index=3410",
+   "note": "INFO NeW sTyle entertainment",
+   "is_new": true
   },
   {
    "title": "GENIC LIVE TOUR 2027",
@@ -209,7 +219,7 @@
    "venue": "Rensa",
    "url": "http://www.rensa.jp/schedule_more/?index=3378",
    "note": "INFO GIP",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "chilldspot 6th one man live tour",
@@ -219,7 +229,7 @@
    "venue": "Rensa",
    "url": "http://www.rensa.jp/schedule_more/?index=3366",
    "note": "INFO GIP",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "SIRUP LIVE TOUR 2027 \"Now Landing...\"",
@@ -229,7 +239,7 @@
    "venue": "Rensa",
    "url": "http://www.rensa.jp/schedule_more/?index=3385",
    "note": "INFO GIP",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "BURNOUT SYNDROMES / Fly Me To The Moon TOUR 2027- Debut 10th Anniversary -",
@@ -239,12 +249,12 @@
    "venue": "Rensa",
    "url": "http://www.rensa.jp/schedule_more/?index=3367",
    "note": "INFO GIP",
-   "is_new": true
+   "is_new": false
   }
  ],
- "fetched_at": "2026-12-06T11:46:56+09:00",
+ "fetched_at": "2026-12-13T18:19:11+09:00",
  "kind": "llm",
- "last_ok_at": "2026-12-06T11:46:56+09:00",
+ "last_ok_at": "2026-12-13T18:19:11+09:00",
  "message": "",
  "name": "Rensa",
  "ok": true,
