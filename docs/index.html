@@ -517,11 +517,11 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   // 夜に暗くするか。タブレットの置きっぱなし用だった機能。各自のスマホで見る使い方になったので止めている（true で戻る）
   const DIM_AT_NIGHT = false;
   const DAILY_RELOAD_HOUR = 4;     // 毎日この時刻にページを読み直す（時）
-  const CACHE_KEY = 'jozenji-events-v1';
+  const CACHE_KEY = 'jozenji-events-v1:' + location.pathname.replace(/[^/]*$/, '');
   // 天気：気象庁の宮城県の予報。天気・降水確率は「東部」、気温は「仙台」
   const WX_URL = 'https://www.jma.go.jp/bosai/forecast/data/forecast/040000.json';
   const WX_AREA = '040010', WX_CITY = '34392';
-  const WX_CACHE_KEY = 'jozenji-weather-v1';
+  const WX_CACHE_KEY = 'jozenji-weather-v1:' + location.pathname.replace(/[^/]*$/, '');
   // 今日の最低気温は予報に無いので、仙台の観測（アメダス）の「0時から今までの最低」を使う。
   // 夕方（17時の発表）からは今日の最高も予報から消えるので、観測の「今日の最高」で補う
   const OBS_BASE = 'https://www.jma.go.jp/bosai/amedas/data/';
@@ -559,7 +559,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
 
   let data = null, lastFetchOk = null, fetchFailed = false, pageIdx = 0, pageTimer = null, lastKey = '';
   let wxLoading = true;   // 最初の天気の読み込みが終わるまで true
-  const ALERT_CACHE_KEY = 'jozenji-alerts-v1';
+  const ALERT_CACHE_KEY = 'jozenji-alerts-v1:' + location.pathname.replace(/[^/]*$/, '');
   let wx = null;   // { published, days: { 'YYYY-MM-DD': { weather, code, pops:{'06':10,...}, popDay, max, min } } }
   let obs = null;  // { date: 'YYYY-MM-DD', at: 'YYYYMMDDhhmmss', max, min }  仙台の今日の観測
 
@@ -1362,6 +1362,9 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   // 前に開いたときの天気と注意報（3時間以内）があれば、まずそれを出す。新しいものが届いたら入れ替える
   try { const c = localStorage.getItem(WX_CACHE_KEY); if (c) wx = JSON.parse(c); } catch (_) {}
   try { const c = JSON.parse(localStorage.getItem(ALERT_CACHE_KEY) || 'null'); if (c && Date.now() - c.at < 3 * 3600e3) alerts = c.alerts; } catch (_) {}
+  // 前に開いたときの予定があれば、通信を待たずにすぐ出す（今日⇔月間の行き来で待たされないように）。
+  // 予定は週1回の更新なので、ほぼいつも最新と同じ。新しいものが届いたら描き直す
+  if (!qs.get('data')) try { const c = localStorage.getItem(CACHE_KEY); if (c) { data = JSON.parse(c); render(true); } } catch (_) {}
   load(); loadWx(); keepAwake();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});

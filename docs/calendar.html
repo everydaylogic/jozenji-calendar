@@ -306,7 +306,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   const IDLE_BACK_SEC = 120;       // 表示板として使っているとき、触らなければ今日の画面に戻るまでの秒数
   const NIGHT = [23, 6];
   const DIM_AT_NIGHT = false;   // 夜に暗くするか（今日の画面と同じく止めている。true で戻る）
-  const CACHE_KEY = 'jozenji-events-v1';
+  const CACHE_KEY = 'jozenji-events-v1:' + location.pathname.replace(/[^/]*$/, '');
   const WD = ['日', '月', '火', '水', '木', '金', '土'];
 
   const qs = new URLSearchParams(location.search);
@@ -773,16 +773,22 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   }
 
   (async () => {
+    // 前に開いたときの予定があれば、通信を待たずにすぐ出す（今日⇔月間の行き来で待たされないように）。
+    // 新しい予定が届いて中身が変わっていたら描き直す（選んでいる月・日はそのまま）
+    let shown = null;
+    if (!qs.get('data')) try { const c = localStorage.getItem(CACHE_KEY); if (c) { data = JSON.parse(c); shown = data.generated_at; renderAll(); } } catch (_) {}
     try {
       const sep = dataUrl.includes('?') ? '&' : '?';
       const r = await fetch(`${dataUrl}${sep}t=${Date.now()}`, { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
-      data = await r.json();
+      const fresh = await r.json();
+      if (!fresh || !Array.isArray(fresh.events)) throw new Error('bad data');
+      data = fresh;
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}
+      if (shown !== data.generated_at) renderAll();
     } catch (_) {
-      try { const c = localStorage.getItem(CACHE_KEY); if (c) data = JSON.parse(c); } catch (_) {}
+      if (!shown) renderAll();
     }
-    renderAll();
   })();
 })();
 </script>

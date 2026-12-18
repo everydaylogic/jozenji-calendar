@@ -1,4 +1,4 @@
-// ネットを優先し、つながらないときだけ前回の内容を使う
+// 画面は保存分をすぐ出して裏で更新、データはネットを優先（つながらないときだけ前回の内容）
 // 公開版（/jozenji-calendar/）と Claude版（/jozenji-display/）は同じ everydaylogic.github.io の上にあり、
 // 保存場所（Cache Storage）を共有している。相手の保存分を消さないよう、名前に自分の場所を入れ、自分の古い分だけ消す。
 const SCOPE = new URL(self.registration.scope).pathname;          // 例 '/jozenji-calendar/'
@@ -20,10 +20,20 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   const key = new URL(req.url); key.search = '';
-  e.respondWith(
-    fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key.href, copy)); }
-      return res;
-    }).catch(() => caches.open(CACHE).then(c => c.match(key.href).then(r => r || c.match(new URL('index.html', self.registration.scope).href))))
-  );
+  const fromNet = () => fetch(req).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key.href, copy)); }
+    return res;
+  });
+  // 画面（今日・月間）は、保存してあるものをすぐ出し、裏で新しいものを取って保存し直す。
+  // 今日⇔月間の行き来で通信を待たずに済む。ページを直したときは、次に開いたときから新しくなる
+  if (req.mode === 'navigate') {
+    e.respondWith(caches.open(CACHE).then(c => c.match(key.href).then(hit => {
+      const net = fromNet();
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+      return net.catch(() => c.match(new URL('index.html', self.registration.scope).href));
+    })));
+    return;
+  }
+  // 予定のデータなどは、ネットを優先し、つながらないときだけ前回の内容を使う
+  e.respondWith(fromNet().catch(() => caches.open(CACHE).then(c => c.match(key.href).then(r => r || c.match(new URL('index.html', self.registration.scope).href)))));
 });
