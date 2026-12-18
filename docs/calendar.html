@@ -461,22 +461,20 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     document.documentElement.classList.add('sheet-open');
     document.querySelector('.sheet-panel').scrollTop = 0;
   }
-  // 下の「‹ 〜に戻る」（公式ページのボタンがあればその上に）。灰色の部分のタップや Esc も同じ所へ戻る
-  let sheetBack = null;
+  // 下の「‹ 〜に戻る」（公式ページのボタンがあればその上に）で一つ前へ。
+  // 下に払う・灰色の部分を押す・Esc は「画面をどける」操作なので、どこからでも閉じてカレンダーへ戻る
   function addBack(box, label, fn, go) {
     const foot = el('div', 'sh-foot');
     if (go) foot.append(go);
     const b = el('button', 'sh-back', '‹ ' + label);
     b.type = 'button'; b.addEventListener('click', fn);
-    foot.append(b); box.append(foot); sheetBack = fn;
+    foot.append(b); box.append(foot);
   }
-  function sheetGoBack() { (sheetBack || closeSheet)(); }
   function closeSheet() {
-    sheetBack = null;
     hideSheet();
     document.documentElement.classList.remove('sheet-open');
   }
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !document.getElementById('sheet').hidden) sheetGoBack(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !document.getElementById('sheet').hidden) closeSheet(); });
 
   // ===== 下から出る画面：スッと出し入れする動きと、指で下に払って閉じる操作 =====
   const SHEET = document.getElementById('sheet');
@@ -498,7 +496,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     sheetHideTimer = setTimeout(() => { SHEET.hidden = true; }, reduceMotion() ? 0 : 240);
   }
   // 指で下に払う：一覧がいちばん上までスクロールされているときだけ、画面ごと指についてくる。
-  // 離したとき、高さの3割以上下げたか、素早く払ったら、灰色の部分を押したときと同じく一つ前に戻る（または閉じる）。
+  // 離したとき、高さの3割以上下げたか、素早く払ったら、閉じてカレンダーに戻る（灰色の部分を押したときと同じ）。
   let drag = null;
   const resetDrag = () => { PANEL.style.transform = ''; SHEET_BG.style.opacity = ''; };
   PANEL.addEventListener('touchstart', ev => {
@@ -535,8 +533,8 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   }
   PANEL.addEventListener('touchend', () => endDrag(false));
   PANEL.addEventListener('touchcancel', () => endDrag(true));
-  const sheetDismiss = () => sheetGoBack();
-  document.getElementById('sheetBg').addEventListener('click', sheetGoBack);
+  const sheetDismiss = () => closeSheet();
+  document.getElementById('sheetBg').addEventListener('click', closeSheet);
   const hm = t => t.h >= 24 ? `深夜${t.h - 24}:${pad(t.m)}` : `${t.h}:${pad(t.m)}`;   // 26:00 → 深夜2:00
 
   // 健診：女性・男性ごとに、午前・午後をやっているか（土曜は午前のみ）。予定表にない日は null
