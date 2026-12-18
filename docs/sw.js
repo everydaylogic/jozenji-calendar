@@ -16,6 +16,12 @@ self.addEventListener('activate', e => {
       .map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+// 今日・月間の画面を裏で取り直して保存する。ブラウザ側の一時保存（GitHub は10分ほど持つ）を使わず、必ず確かめに行く
+const PAGES = ['./', 'index.html', 'calendar.html'];
+const refreshPages = () => caches.open(CACHE).then(c => Promise.all(PAGES.map(u => {
+  const url = new URL(u, self.registration.scope).href;
+  return fetch(url, { cache: 'no-cache' }).then(res => { if (res.ok) return c.put(url, res); }).catch(() => {});
+})));
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
@@ -24,13 +30,13 @@ self.addEventListener('fetch', e => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key.href, copy)); }
     return res;
   });
-  // 画面（今日・月間）は、保存してあるものをすぐ出し、裏で新しいものを取って保存し直す。
-  // 今日⇔月間の行き来で通信を待たずに済む。ページを直したときは、次に開いたときから新しくなる
+  // 画面（今日・月間）は、保存してあるものをすぐ出し、裏で今日・月間の両方を取り直して保存し直す。
+  // 今日⇔月間の行き来で通信を待たずに済む。ページを直したときは、1回開いたあと、次の切り替えから両方とも新しくなる
   if (req.mode === 'navigate') {
     e.respondWith(caches.open(CACHE).then(c => c.match(key.href).then(hit => {
-      const net = fromNet();
-      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
-      return net.catch(() => c.match(new URL('index.html', self.registration.scope).href));
+      if (hit) { e.waitUntil(refreshPages()); return hit; }
+      e.waitUntil(refreshPages());
+      return fromNet().catch(() => c.match(new URL('index.html', self.registration.scope).href));
     })));
     return;
   }
