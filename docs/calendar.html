@@ -100,7 +100,7 @@ body.night .wrap{opacity:.35}
 .bar.major{font-weight:700}
 .bar.major span::before{content:"★"}
 .ev.major .ti::before{content:"★ ";color:#4f7fe0}
-.ev.lk{cursor:pointer;-webkit-tap-highlight-color:rgba(127,127,127,.15)}
+.ev.lk{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ev .go{align-self:center;flex:none;font-size:20px;line-height:1;color:var(--muted);padding-left:2px}
 .ev .kz{font-size:12px;color:var(--sub)}
 .ev .kz b{color:#e8833a}
@@ -112,6 +112,13 @@ body.night .wrap{opacity:.35}
 .sheet-panel{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:86vh;overflow:auto;
   background:var(--card);color:var(--text);border-radius:20px 20px 0 0;padding:10px 20px 0;
   user-select:text;-webkit-user-select:text;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+/* 下から出る画面の出し入れ。出すときは 0.3秒、閉じるときは少し速く。指で動かしている間は動きを付けない */
+.sheet-panel{transform:translateY(100%);transition:transform .22s cubic-bezier(.32,.72,0,1);overscroll-behavior:contain}
+.sheet-bg{opacity:0;transition:opacity .22s ease-out}
+.sheet.open .sheet-panel{transform:none;transition-duration:.3s}
+.sheet.open .sheet-bg{opacity:1;transition-duration:.3s}
+.sheet.dragging .sheet-panel,.sheet.dragging .sheet-bg{transition:none}
+@media (prefers-reduced-motion:reduce){.sheet-panel,.sheet-bg{transition:none!important}}
 .sh-grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
 #sheetBody{display:flex;flex-direction:column;gap:12px}
 .sh-src{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--sub)}
@@ -135,7 +142,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 .sh-foot{position:sticky;bottom:0;z-index:1;display:flex;flex-direction:column;gap:8px;margin-top:4px;
   padding:12px 0 max(22px,env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -10px 12px -10px rgba(0,0,0,.18)}
 .sh-back{min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
-.sh-back:hover{background:var(--line)}
+@media (hover:hover) and (pointer:fine){.sh-back:hover{background:var(--line)}}
 #sheetBody h2{margin:0;font-size:20px;display:flex;align-items:baseline;gap:8px}
 #sheetBody .evs{margin:0;padding:0}
 #sheetBody .ev{background:var(--bg)}
@@ -253,6 +260,20 @@ footer #status{display:none}
 @media (max-width: 600px), (orientation: landscape) and (max-height: 520px) {
   .bbar .bst{visibility:hidden}
   footer #status{display:inline}
+}
+
+/* ===== 押したときの手応え（スマホで「押せた」と分かるように） ===== */
+/* 灰色が一瞬光るだけの表示はやめ、押している間だけ少し色を重ねる・少し沈む */
+.lk,.ev.lk,.day,button,a{-webkit-tap-highlight-color:transparent}
+button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画面が拡大されない */
+.lk,.ev.lk{position:relative}
+.lk::after,.ev.lk::after{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;pointer-events:none;transition:opacity .2s ease-out}
+.lk:active::after,.ev.lk:active::after{opacity:.07;transition:none}
+.day:active{background:rgba(127,127,127,.12)}
+.cbtn,.btn,.thbtn,.sh-back,.sh-go,.sh-close{transition:transform .12s ease-out}
+.cbtn:active,.btn:active,.thbtn:active,.sh-back:active,.sh-go:active,.sh-close:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){
+  .cbtn:active,.btn:active,.thbtn:active,.sh-back:active,.sh-go:active,.sh-close:active{transform:none}
 }
 </style>
 </head>
@@ -425,7 +446,7 @@ footer #status{display:none}
     // 戻るボタンは下（日の一覧から開いたときはその一覧へ、それ以外はカレンダーへ）
     if (backDay) addBack(box, `${md(backDay)}の予定へ`, () => openDaySheet(backDay), go);
     else addBack(box, 'カレンダーへ', closeSheet, go);
-    document.getElementById('sheet').hidden = false;
+    showSheet();
     document.querySelector('.sheet-panel').scrollTop = 0;
     document.documentElement.classList.add('sheet-open');
   }
@@ -436,7 +457,7 @@ footer #status{display:none}
     box.textContent = '';
     buildDay(box, day, true);
     addBack(box, 'カレンダーへ', closeSheet);
-    document.getElementById('sheet').hidden = false;
+    showSheet();
     document.documentElement.classList.add('sheet-open');
     document.querySelector('.sheet-panel').scrollTop = 0;
   }
@@ -452,10 +473,69 @@ footer #status{display:none}
   function sheetGoBack() { (sheetBack || closeSheet)(); }
   function closeSheet() {
     sheetBack = null;
-    document.getElementById('sheet').hidden = true;
+    hideSheet();
     document.documentElement.classList.remove('sheet-open');
   }
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !document.getElementById('sheet').hidden) sheetGoBack(); });
+
+  // ===== 下から出る画面：スッと出し入れする動きと、指で下に払って閉じる操作 =====
+  const SHEET = document.getElementById('sheet');
+  const PANEL = SHEET.querySelector('.sheet-panel');
+  const SHEET_BG = document.getElementById('sheetBg');
+  let sheetHideTimer = 0;
+  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function showSheet() {
+    clearTimeout(sheetHideTimer);
+    if (!SHEET.hidden && SHEET.classList.contains('open')) return;   // 開いたまま中身だけ替えるときは動かさない
+    SHEET.hidden = false;
+    void PANEL.offsetHeight;   // いったん下に隠れた位置を描かせてから、上へ動かす
+    SHEET.classList.add('open');
+  }
+  function hideSheet() {
+    SHEET.classList.remove('open');
+    PANEL.style.transform = ''; SHEET_BG.style.opacity = '';
+    clearTimeout(sheetHideTimer);
+    sheetHideTimer = setTimeout(() => { SHEET.hidden = true; }, reduceMotion() ? 0 : 240);
+  }
+  // 指で下に払う：一覧がいちばん上までスクロールされているときだけ、画面ごと指についてくる。
+  // 離したとき、高さの3割以上下げたか、素早く払ったら、灰色の部分を押したときと同じく一つ前に戻る（または閉じる）。
+  let drag = null;
+  const resetDrag = () => { PANEL.style.transform = ''; SHEET_BG.style.opacity = ''; };
+  PANEL.addEventListener('touchstart', ev => {
+    if (ev.touches.length !== 1) { drag = null; return; }
+    const y = ev.touches[0].clientY;
+    drag = { y0: y, top: PANEL.scrollTop <= 0 || !!ev.target.closest('.sh-grip'), on: false, pts: [[y, performance.now()]] };
+  }, { passive: true });
+  PANEL.addEventListener('touchmove', ev => {
+    if (!drag) return;
+    if (ev.touches.length !== 1) { endDrag(true); return; }
+    const y = ev.touches[0].clientY, dy = y - drag.y0;
+    if (!drag.on) {
+      if (drag.top && PANEL.scrollTop <= 0 && dy > 8) { drag.on = true; drag.y0 = y; SHEET.classList.add('dragging'); }
+      else if (Math.abs(dy) > 8) { drag = null; return; }   // ふつうのスクロール
+      else return;
+    }
+    ev.preventDefault();
+    const d = y - drag.y0, off = d > 0 ? d : d * 0.2;   // 上へはゴムのように少しだけ
+    PANEL.style.transform = `translateY(${off}px)`;
+    SHEET_BG.style.opacity = String(Math.max(0, 1 - off / PANEL.offsetHeight));
+    drag.off = off; drag.pts.push([y, performance.now()]); if (drag.pts.length > 5) drag.pts.shift();
+  }, { passive: false });
+  function endDrag(cancel) {
+    const g = drag; drag = null;
+    if (!g || !g.on) return;
+    SHEET.classList.remove('dragging');
+    const a = g.pts[0], b = g.pts[g.pts.length - 1];
+    const v = b[1] > a[1] ? (b[0] - a[0]) / (b[1] - a[1]) : 0;   // 下向きの速さ（px/ms）
+    const off = g.off || 0;
+    if (!cancel && (off > PANEL.offsetHeight * 0.3 || (v > 0.4 && off > 24))) {
+      sheetDismiss();
+      if (SHEET.classList.contains('open')) resetDrag();   // 一つ前の画面に戻っただけなら、元の位置へ戻す
+    } else resetDrag();   // 足りなければ元に戻す
+  }
+  PANEL.addEventListener('touchend', () => endDrag(false));
+  PANEL.addEventListener('touchcancel', () => endDrag(true));
+  const sheetDismiss = () => sheetGoBack();
   document.getElementById('sheetBg').addEventListener('click', sheetGoBack);
   const hm = t => t.h >= 24 ? `深夜${t.h - 24}:${pad(t.m)}` : `${t.h}:${pad(t.m)}`;   // 26:00 → 深夜2:00
 
