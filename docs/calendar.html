@@ -119,6 +119,7 @@ body.night .wrap{opacity:.35}
 .sheet.open .sheet-bg{opacity:1;transition-duration:.3s}
 .sheet.dragging .sheet-panel,.sheet.dragging .sheet-bg{transition:none}
 @media (prefers-reduced-motion:reduce){.sheet-panel,.sheet-bg{transition:none!important}}
+.sheet-panel:focus{outline:none}
 .sh-grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
 #sheetBody{display:flex;flex-direction:column;gap:12px}
 .sh-src{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--sub)}
@@ -134,9 +135,7 @@ body.night .wrap{opacity:.35}
 .sh-kz{font-size:14px;color:var(--sub)}
 .sh-kz b{color:var(--warn)}
 .sh-kz .mapl{color:var(--text);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
-.sh-acts{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .sh-go{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--text);color:var(--bg);font-size:16px;font-weight:700;text-decoration:none}
-.sh-close{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:15px;cursor:pointer}
 html.sheet-open,html.sheet-open body{overflow:hidden}
 /* 下にいつも残る操作の欄（公式ページ・戻る）。一覧が長くてもスクロールで隠れない */
 .sh-foot{position:sticky;bottom:0;z-index:1;display:flex;flex-direction:column;gap:8px;margin-top:4px;
@@ -270,10 +269,10 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
 .lk::after,.ev.lk::after{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;pointer-events:none;transition:opacity .2s ease-out}
 .lk:active::after,.ev.lk:active::after{opacity:.07;transition:none}
 .day:active{background:rgba(127,127,127,.12)}
-.cbtn,.btn,.thbtn,.sh-back,.sh-go,.sh-close{transition:transform .12s ease-out}
-.cbtn:active,.btn:active,.thbtn:active,.sh-back:active,.sh-go:active,.sh-close:active{transform:scale(.97)}
+.cbtn,.btn,.thbtn,.sh-back,.sh-go{transition:transform .12s ease-out}
+.cbtn:active,.btn:active,.thbtn:active,.sh-back:active,.sh-go:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){
-  .cbtn:active,.btn:active,.thbtn:active,.sh-back:active,.sh-go:active,.sh-close:active{transform:none}
+  .cbtn:active,.btn:active,.thbtn:active,.sh-back:active,.sh-go:active{transform:none}
 }
 </style>
 </head>
@@ -482,14 +481,23 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   const SHEET_BG = document.getElementById('sheetBg');
   let sheetHideTimer = 0;
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // キーボードや読み上げで使うとき、開いたら画面の中へ、閉じたら押した所へ戻す
+  PANEL.tabIndex = -1;
+  let sheetOpener = null;
   function showSheet() {
     clearTimeout(sheetHideTimer);
-    if (!SHEET.hidden && SHEET.classList.contains('open')) return;   // 開いたまま中身だけ替えるときは動かさない
+    if (!SHEET.hidden && SHEET.classList.contains('open')) { PANEL.focus({ preventScroll: true }); return; }   // 開いたまま中身だけ替えるときは動かさない
+    sheetOpener = (!SHEET.contains(document.activeElement) && document.activeElement !== document.body) ? document.activeElement : null;
     SHEET.hidden = false;
     void PANEL.offsetHeight;   // いったん下に隠れた位置を描かせてから、上へ動かす
     SHEET.classList.add('open');
+    PANEL.focus({ preventScroll: true });
   }
   function hideSheet() {
+    // 押した所が描き直されて無くなっていたら、月間では選んでいる日に戻す
+    const back = (sheetOpener && document.contains(sheetOpener)) ? sheetOpener : document.querySelector('#cal .day.sel');
+    if (back && back.focus) back.focus({ preventScroll: true });
+    sheetOpener = null;
     SHEET.classList.remove('open');
     PANEL.style.transform = ''; SHEET_BG.style.opacity = '';
     clearTimeout(sheetHideTimer);
@@ -733,7 +741,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
       lg.append(x);
     }
     const u = data.data_updated_at;
-    document.getElementById('status').textContent = u ? `予定 ${md(u.slice(0, 10))} ${u.slice(11, 16)}更新` : '';
+    document.getElementById('status').textContent = (u ? `予定 ${md(u.slice(0, 10))} ${u.slice(11, 16)}更新` : '') + (fetchFailed ? '（オフライン・前回のデータ）' : '');
     document.getElementById('bstatus').textContent = document.getElementById('status').textContent;   // タブレットは画面下の帯にも出す
     document.getElementById('hint').textContent = kiosk ? `日付を押すと詳しく出ます · ${IDLE_BACK_SEC / 60}分触らないと今日の画面に戻ります` : '日付を押すと詳しく出ます';
   }
@@ -770,24 +778,39 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     setInterval(() => { if (Date.now() - last > IDLE_BACK_SEC * 1000) location.href = document.getElementById('back').href; }, 5000);
   }
 
-  (async () => {
-    // 前に開いたときの予定があれば、通信を待たずにすぐ出す（今日⇔月間の行き来で待たされないように）。
-    // 新しい予定が届いて中身が変わっていたら描き直す（選んでいる月・日はそのまま）
-    let shown = null;
-    if (!qs.get('data')) try { const c = localStorage.getItem(CACHE_KEY); if (c) { data = JSON.parse(c); shown = data.generated_at; renderAll(); } } catch (_) {}
+  // 前に開いたときの予定があれば、通信を待たずにすぐ出す（今日⇔月間の行き来で待たされないように）。
+  // 新しい予定が届いて中身が変わっていたら描き直す（選んでいる月・日はそのまま）
+  let lastFetch = 0, fetchFailed = false;
+  async function loadData() {
+    const shown = data ? data.generated_at : null, wasFailed = fetchFailed;
     try {
       const sep = dataUrl.includes('?') ? '&' : '?';
       const r = await fetch(`${dataUrl}${sep}t=${Date.now()}`, { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       const fresh = await r.json();
       if (!fresh || !Array.isArray(fresh.events)) throw new Error('bad data');
-      data = fresh;
+      data = fresh; fetchFailed = false; lastFetch = Date.now();
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}
-      if (shown !== data.generated_at) renderAll();
+      if (shown !== data.generated_at || wasFailed) renderAll();
     } catch (_) {
-      if (!shown) renderAll();
+      fetchFailed = true;
+      renderAll();   // 前回のデータのまま。下に「オフライン」と出す
     }
-  })();
+  }
+  if (!qs.get('data')) try { const c = localStorage.getItem(CACHE_KEY); if (c) { data = JSON.parse(c); renderAll(); } } catch (_) {}
+  loadData();
+  // ホーム画面のアプリは裏に回しても閉じないので、次の日に戻ってきても前の日のままにならないようにする。
+  // 日付が変わっていたら「今日」の印と選んでいる日を今日に移し、10分以上たっていれば予定も取り直す
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !data) return;
+    const n = nowJST(), t = iso(n.y, n.mo, n.d);
+    if (t !== today) {
+      if (sel === today) sel = t;
+      if (ym === today.slice(0, 7)) ym = t.slice(0, 7);
+      renderAll();
+    }
+    if (Date.now() - lastFetch > 10 * 60e3) loadData();
+  });
 })();
 </script>
 <script>

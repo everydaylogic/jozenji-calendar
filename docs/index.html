@@ -51,7 +51,6 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px
 .clock{font-size:34px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;color:var(--sub)}
 .badges{display:flex;gap:6px;flex-wrap:wrap}
 .badge{font-size:13px;font-weight:700;border-radius:4px;padding:2px 8px}
-.badge.clinic{background:var(--clinic-bg);color:var(--clinic-text);border:1px solid #2f5d3a}
 .badge.warn{color:var(--warn);border:1px solid #5c3d1e}
 /* 警報・注意報（タップで気象庁のページ） */
 a.badge{text-decoration:none}
@@ -107,7 +106,6 @@ main{flex:1;min-height:0;position:relative;overflow:hidden}
 .venue{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);min-width:0}
 .venue span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .dot{width:10px;height:10px;border-radius:3px;flex:none}
-.tag{font-size:11px;color:var(--muted);border:1px solid #3a3f48;border-radius:3px;padding:0 5px;flex:none;align-self:flex-start}
 
 
 .compact .card{padding:7px 10px}
@@ -249,7 +247,6 @@ html:not(.kiosk) footer{position:sticky;bottom:0;z-index:2;background:var(--bg);
   --clinic-bg:#e8f5ec; --clinic-text:#1f7a3a; --warn:#c25e00; --btn-line:#ccd1d7;
 }
 [data-theme="light"] body.night #app{opacity:1}
-[data-theme="light"] .badge.clinic{border-color:#b9dfc2}
 [data-theme="light"] .badge.warn{border-color:#f1c9a0;background:#fff6ec}
 [data-theme="light"] .wxd,[data-theme="light"] .card,[data-theme="light"] .ctab{box-shadow:0 1px 2px rgba(0,0,0,.07)}
 [data-theme="light"] .wxd .tp .hi{color:#c2410c}
@@ -439,6 +436,7 @@ button.arow,button.sec{background:transparent}
 .sheet.open .sheet-bg{opacity:1;transition-duration:.3s}
 .sheet.dragging .sheet-panel,.sheet.dragging .sheet-bg{transition:none}
 @media (prefers-reduced-motion:reduce){.sheet-panel,.sheet-bg{transition:none!important}}
+.sheet-panel:focus{outline:none}
 .sh-grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
 #sheetBody{display:flex;flex-direction:column;gap:12px}
 .sh-src{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--sub)}
@@ -453,14 +451,12 @@ button.arow,button.sec{background:transparent}
 .sh-row{font-size:15px;line-height:1.6}
 #sheetBody .mk{font-size:14px;color:var(--sub);line-height:1.6}
 #sheetBody .mk b{color:var(--warn)}
-.sh-acts{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .sh-go{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--text);color:var(--bg);font-size:16px;font-weight:700;text-decoration:none}
 /* 下にいつも残る操作の欄（公式ページ・戻る）。一覧が長くてもスクロールで隠れない */
 .sh-foot{position:sticky;bottom:0;z-index:1;display:flex;flex-direction:column;gap:8px;margin-top:4px;
   padding:12px 0 max(22px,env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -10px 12px -10px rgba(0,0,0,.18)}
 .sh-back{min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 @media (hover:hover) and (pointer:fine){.sh-back:hover{background:var(--line)}}
-.sh-close{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:15px;cursor:pointer}
 html.sheet-open,html.sheet-open body{overflow:hidden}
 
 /* ===== 押したときの手応え（スマホで「押せた」と分かるように） ===== */
@@ -471,10 +467,10 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
 .lk::after,.ev.lk::after{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;pointer-events:none;transition:opacity .2s ease-out}
 .lk:active::after,.ev.lk:active::after{opacity:.07;transition:none}
 .day:active{background:rgba(127,127,127,.12)}
-.cbtn,.btn,.thbtn,.sh-back,.sh-go,.sh-close{transition:transform .12s ease-out}
-.cbtn:active,.btn:active,.thbtn:active,.sh-back:active,.sh-go:active,.sh-close:active{transform:scale(.97)}
+.cbtn,.btn,.thbtn,.sh-back,.sh-go{transition:transform .12s ease-out}
+.cbtn:active,.btn:active,.thbtn:active,.sh-back:active,.sh-go:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){
-  .cbtn:active,.btn:active,.thbtn:active,.sh-back:active,.sh-go:active,.sh-close:active{transform:none}
+  .cbtn:active,.btn:active,.thbtn:active,.sh-back:active,.sh-go:active{transform:none}
 }
 </style>
 </head>
@@ -762,14 +758,23 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   const SHEET_BG = document.getElementById('sheetBg');
   let sheetHideTimer = 0;
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // キーボードや読み上げで使うとき、開いたら画面の中へ、閉じたら押した所へ戻す
+  PANEL.tabIndex = -1;
+  let sheetOpener = null;
   function showSheet() {
     clearTimeout(sheetHideTimer);
-    if (!SHEET.hidden && SHEET.classList.contains('open')) return;   // 開いたまま中身だけ替えるときは動かさない
+    if (!SHEET.hidden && SHEET.classList.contains('open')) { PANEL.focus({ preventScroll: true }); return; }   // 開いたまま中身だけ替えるときは動かさない
+    sheetOpener = (!SHEET.contains(document.activeElement) && document.activeElement !== document.body) ? document.activeElement : null;
     SHEET.hidden = false;
     void PANEL.offsetHeight;   // いったん下に隠れた位置を描かせてから、上へ動かす
     SHEET.classList.add('open');
+    PANEL.focus({ preventScroll: true });
   }
   function hideSheet() {
+    // 押した所が描き直されて無くなっていたら、月間では選んでいる日に戻す
+    const back = (sheetOpener && document.contains(sheetOpener)) ? sheetOpener : document.querySelector('#cal .day.sel');
+    if (back && back.focus) back.focus({ preventScroll: true });
+    sheetOpener = null;
     SHEET.classList.remove('open');
     PANEL.style.transform = ''; SHEET_BG.style.opacity = '';
     clearTimeout(sheetHideTimer);
