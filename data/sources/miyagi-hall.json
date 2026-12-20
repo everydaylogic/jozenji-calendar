@@ -70,10 +70,11 @@
    "title": "仙台フィルハーモニー管弦楽団「第九」特別演奏会",
    "date_start": "2026-12-19",
    "date_end": "",
-   "time": "開場14:15 開演 15:00",
+   "time": "開演15:00",
    "venue": "東京エレクトロンホール宮城",
-   "url": "https://miyagi-hall.jp/events/18335/",
-   "note": "売り切れ 全席指定 S席一般6,500円、S席ユース4,500円、  ",
+   "url": "https://miyagi-hall.jp/schedules/22222/",
+   "note": "仙台フィルサービス",
+   "from_schedule": true,
    "is_new": false
   },
   {
@@ -120,6 +121,16 @@
    "is_new": false
   },
   {
+   "title": "朗読劇とりっぷる プログラムA「おらおらでひとりいぐも」",
+   "date_start": "2027-01-10",
+   "date_end": "",
+   "time": "①12:00開演/11:30開場、②17:00開演/16:30開場",
+   "venue": "東京エレクトロンホール宮城",
+   "url": "https://miyagi-hall.jp/events/22267/",
+   "note": "インターネット予約 2,000円 おにぎりセット付",
+   "is_new": true
+  },
+  {
    "title": "大和証券グループ presents 辻井伸行 日本ツアー2027 《展覧会の絵》",
    "date_start": "2027-01-22",
    "date_end": "",
@@ -138,6 +149,16 @@
    "url": "https://miyagi-hall.jp/events/20665/",
    "note": "発売中 S席11,000円、A席9,900円、B席6,600円、こど",
    "is_new": false
+  },
+  {
+   "title": "朗読劇とりっぷる プログラムB「なめとこ山の熊」",
+   "date_start": "2027-01-31",
+   "date_end": "",
+   "time": "①13:00開演/12:30開場、②15:00開演/14:30開場",
+   "venue": "東京エレクトロンホール宮城",
+   "url": "https://miyagi-hall.jp/events/22272/",
+   "note": "インターネット予約 2,000円 甘酒・カイロ付",
+   "is_new": true
   },
   {
    "title": "綾小路きみまろ爆笑スーパーライブin仙台",
@@ -177,7 +198,7 @@
    "venue": "東京エレクトロンホール宮城",
    "url": "https://miyagi-hall.jp/events/18333/",
    "note": "発売中 全席指定 S席8,000円 、A席6,000円、 B席4,5",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "神韻日本公演2027",
@@ -190,9 +211,9 @@
    "is_new": false
   }
  ],
- "fetched_at": "2026-12-13T18:19:16+09:00",
+ "fetched_at": "2026-12-20T09:03:01+09:00",
  "kind": "llm",
- "last_ok_at": "2026-12-13T18:19:16+09:00",
+ "last_ok_at": "2026-12-20T09:03:01+09:00",
  "message": "",
  "name": "東京エレクトロンホール宮城",
  "ok": true,

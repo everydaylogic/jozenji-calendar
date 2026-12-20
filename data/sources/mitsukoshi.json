@@ -46,6 +46,16 @@
    "is_new": false
   },
   {
+   "title": "伊達な初売り",
+   "date_start": "2027-01-02",
+   "date_end": "2027-01-03",
+   "time": "最終日は19:30まで",
+   "venue": "仙台三越 各階(各小型店含む)",
+   "url": "https://www.mitsukoshi.mistore.jp/sendai/shops/other/other_shopnews/newyear/shopnews028.html",
+   "note": "",
+   "is_new": true
+  },
+  {
    "title": "サロン・デュ・ショコラ 2027",
    "date_start": "2027-01-20",
    "date_end": "2027-02-14",
@@ -56,9 +66,9 @@
    "is_new": false
   }
  ],
- "fetched_at": "2026-12-13T18:19:35+09:00",
+ "fetched_at": "2026-12-20T09:03:20+09:00",
  "kind": "mitsukoshi_json",
- "last_ok_at": "2026-12-13T18:19:35+09:00",
+ "last_ok_at": "2026-12-20T09:03:20+09:00",
  "manual_month": "2026-12",
  "message": "",
  "name": "仙台三越 催物場",
