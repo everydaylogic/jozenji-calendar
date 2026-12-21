@@ -310,14 +310,19 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
 
   const qs = new URLSearchParams(location.search);
   const fixedNow = qs.get('now') ? new Date(qs.get('now') + '+09:00') : null;
-  const dataUrl = qs.get('data') || DATA_URL;
+  // 確認用の ?data= は、このサイトの中の .json だけ受け付ける（外のサイトの細工したデータを、正規の画面のまま出させないため）
+  const localJson = v => { if (!v) return null; try { const u = new URL(v, location.href); return (u.origin === location.origin && /\.json$/.test(u.pathname)) ? v : null; } catch (_) { return null; } };
+  // リンクは http:// か https:// で始まるものだけにする
+  const safeUrl = u => (typeof u === 'string' && /^https?:\/\//i.test(u)) ? u : null;
+  const dataUrl = localJson(qs.get('data')) || DATA_URL;
   // 表示板（ホーム画面から全画面で開いたとき）かどうか
   // 表示板として置くとき（URL に ?kiosk）だけ、触らなければ今日の画面に戻る。
   // ホーム画面に追加して開いたスマホでは戻さない（見ている途中で勝手に戻らないように）
   const kiosk = qs.has('kiosk');
   document.body.classList.toggle('kiosk', kiosk);
   // テスト用のパラメータは「今日」に戻るリンクにも引き継ぐ
-  if (fixedNow || qs.get('data')) document.getElementById('back').href = './' + location.search;
+  // 表示板（?kiosk）の印も引き継ぐ（今日の画面に戻っても、1画面に収める表示が外れないように）
+  if (fixedNow || qs.get('data') || kiosk) document.getElementById('back').href = './' + location.search;
 
   const pad = n => String(n).padStart(2, '0');
   const iso = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
@@ -437,11 +442,11 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
       const jm = (k.jozenji || '').match(/^(\S*車線)\s+(.+)$/);
       const jz = k.jozenji ? ' · ' + (jm ? `定禅寺通 ${jm[2]}（${jm[1]}）` : `定禅寺通 ${k.jozenji}`) : '';
       r.append(el('b', '', '交通規制'), document.createTextNode(' ' + [k.area, k.time].filter(Boolean).join(' ') + jz));
-      if (k.url) { const a = el('a', 'mapl', '規制図 ›'); a.href = k.url; a.target = '_blank'; a.rel = 'noopener'; r.append(' ', a); }
+      if (safeUrl(k.url)) { const a = el('a', 'mapl', '規制図 ›'); a.href = safeUrl(k.url); a.target = '_blank'; a.rel = 'noopener'; r.append(' ', a); }
       box.append(r);
     }
     let go = null;
-    if (e.url) { go = el('a', 'sh-go', '公式ページを開く ↗'); go.href = e.url; go.target = '_blank'; go.rel = 'noopener'; }
+    if (safeUrl(e.url)) { go = el('a', 'sh-go', '公式ページを開く ↗'); go.href = safeUrl(e.url); go.target = '_blank'; go.rel = 'noopener'; }
     // 戻るボタンは下（日の一覧から開いたときはその一覧へ、それ以外はカレンダーへ）
     if (backDay) addBack(box, `${md(backDay)}の予定へ`, () => openDaySheet(backDay), go);
     else addBack(box, 'カレンダーへ', closeSheet, go);
@@ -704,9 +709,9 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
         const jm = (k.jozenji || '').match(/^(\S*車線)\s+(.+)$/);
         const jz = k.jozenji ? ' · ' + (jm ? `定禅寺通 ${jm[2]}（${jm[1]}）` : `定禅寺通 ${k.jozenji}`) : '';
         r.append(el('b', '', '交通規制'), document.createTextNode(' ' + [k.area, k.time].filter(Boolean).join(' ') + jz));
-        if (k.url) {
+        if (safeUrl(k.url)) {
           const a = el('a', 'mapl', '規制図 ›');
-          a.href = k.url; a.target = '_blank'; a.rel = 'noopener';
+          a.href = safeUrl(k.url); a.target = '_blank'; a.rel = 'noopener';
           a.addEventListener('click', ev => ev.stopPropagation());
           r.append(' ', a);
         }
@@ -750,7 +755,14 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     const n = nowJST();
     today = iso(n.y, n.mo, n.d);
     document.body.classList.toggle('night', DIM_AT_NIGHT && (n.h >= NIGHT[0] || n.h < NIGHT[1]));
-    if (!data) { document.getElementById('detail').textContent = '予定を読み込めません。Wi-Fiの接続を確認してください'; return; }
+    if (!data) {
+      // 下の一覧はスマホでは隠れているので、月の見出しと下の欄にも出す
+      const msg = fetchFailed ? '予定を読み込めません' : '読み込み中…';
+      document.getElementById('detail').textContent = fetchFailed ? '予定を読み込めません。Wi-Fiの接続を確認してください' : msg;
+      document.getElementById('mlabel').textContent = msg;
+      document.getElementById('status').textContent = fetchFailed ? 'Wi-Fiの接続を確認してください。つながると自動で読み込みます' : '';
+      return;
+    }
     SRC = Object.fromEntries(data.sources.map(s => [s.id, s]));
     months = buildMonths();
     if (!months.includes(ym)) ym = months[0];
@@ -764,8 +776,12 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     const b = ev.target.closest('.day'); if (!b) return;
     sel = b.dataset.d;
     const selYm = sel.slice(0, 7);
-    if (selYm !== ym && months.includes(selYm)) ym = selYm;
-    renderMonth(); renderDetail();
+    if (selYm !== ym && months.includes(selYm)) { ym = selYm; renderMonth(); }
+    else {   // 同じ月の中なら、カレンダーは作り直さず、選んだ印だけ付け替える（スマホで続けて押したときに軽く）
+      document.querySelectorAll('#cal .day.sel').forEach(x => x.classList.remove('sel'));
+      document.querySelectorAll(`#cal .day[data-d="${sel}"]`).forEach(x => x.classList.add('sel'));
+    }
+    renderDetail();
     if (matchMedia(DAY_SHEET_MQ).matches) openDaySheet(sel);
   });
   document.getElementById('prev').addEventListener('click', () => { const i = months.indexOf(ym); if (i > 0) { ym = months[i - 1]; renderMonth(); } });
@@ -790,7 +806,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
       const fresh = await r.json();
       if (!fresh || !Array.isArray(fresh.events)) throw new Error('bad data');
       data = fresh; fetchFailed = false; lastFetch = Date.now();
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}
+      if (!qs.get('data')) try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}   // 確認用のデータでは、ふだんの保存を上書きしない
       if (shown !== data.generated_at || wasFailed) renderAll();
     } catch (_) {
       fetchFailed = true;
@@ -802,7 +818,8 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   // ホーム画面のアプリは裏に回しても閉じないので、次の日に戻ってきても前の日のままにならないようにする。
   // 日付が変わっていたら「今日」の印と選んでいる日を今日に移し、10分以上たっていれば予定も取り直す
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || !data) return;
+    if (document.visibilityState !== 'visible') return;
+    if (!data) { loadData(); return; }   // まだ一度も読めていなければ、すぐ取り直す
     const n = nowJST(), t = iso(n.y, n.mo, n.d);
     if (t !== today) {
       if (sel === today) sel = t;
@@ -811,6 +828,11 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     }
     if (Date.now() - lastFetch > 10 * 60e3) loadData();
   });
+  addEventListener('online', () => { if (!data || fetchFailed) loadData(); });   // 電波が戻ったら取り直す
+  // 月間から使い始めた（ホーム画面に月間を追加した）ときも、画面を端末に保存する仕組みを登録する
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 })();
 </script>
 <script>

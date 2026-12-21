@@ -531,11 +531,16 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   document.documentElement.classList.toggle('kiosk', KIOSK);
   const scrollMode = () => !KIOSK || matchMedia(SCROLL_MQ).matches;
   const fixedNow = qs.get('now') ? new Date(qs.get('now') + '+09:00') : null;
-  const dataUrl = qs.get('data') || DATA_URL;
-  const wxUrl = qs.get('wx') || WX_URL;   // テスト用: ?wx=保存した予報.json
+  // 確認用の ?data= ?wx= ?alerts= ?obs= は、このサイトの中の .json だけ受け付ける
+  // （外のサイトの細工したデータを、正規の画面のまま出させないため）
+  const localJson = v => { if (!v) return null; try { const u = new URL(v, location.href); return (u.origin === location.origin && /\.json$/.test(u.pathname)) ? v : null; } catch (_) { return null; } };
+  // リンクは http:// か https:// で始まるものだけにする
+  const safeUrl = u => (typeof u === 'string' && /^https?:\/\//i.test(u)) ? u : null;
+  const dataUrl = localJson(qs.get('data')) || DATA_URL;
+  const wxUrl = localJson(qs.get('wx')) || WX_URL;   // テスト用: ?wx=保存した予報.json
 
   // 警報・注意報：気象庁の宮城県の発表（2026年5月からの新しい形式）。仙台市東部（中心部を含む）の分だけを見る
-  const ALERT_URL = qs.get('alerts') || 'https://www.jma.go.jp/bosai/warning/data/r8/040000.json';
+  const ALERT_URL = localJson(qs.get('alerts')) || 'https://www.jma.go.jp/bosai/warning/data/r8/040000.json';
   const ALERT_AREA = '0410001';
   const ALERT_PAGE = 'https://www.jma.go.jp/bosai/warning/#area_type=class20s&area_code=0410001';
   // 出すもの：警報以上はすべて（海の波浪・高潮は除く）、注意報は大雨・大雪・強風・風雪・雷。数字が大きいほど重い
@@ -549,11 +554,13 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   };
   const ALERT_ON = ['発表', '継続', '警報から注意報', '特別警報から警報', '特別警報から注意報'];
   let alerts = [];   // [[名前, 重さ], ...] 重い順
-  const obsUrl = qs.get('obs');            // テスト用: ?obs=保存した観測.json
+  const obsUrl = localJson(qs.get('obs'));            // テスト用: ?obs=保存した観測.json
   // テスト用のパラメータは月間カレンダーへのリンクにも引き継ぐ
-  if (fixedNow || qs.get('data')) document.getElementById('calbtn').href = 'calendar.html' + location.search;
+  // 表示板（?kiosk）の印も引き継ぐ（月間に移っても、2分で戻る動きなどが外れないように）
+  if (fixedNow || qs.get('data') || KIOSK) document.getElementById('calbtn').href = 'calendar.html' + location.search;
 
   let data = null, lastFetchOk = null, fetchFailed = false, pageIdx = 0, pageTimer = null, lastKey = '';
+  let lastWxAt = 0;   // 天気・注意報を最後に取った時刻
   let wxLoading = true;   // 最初の天気の読み込みが終わるまで true
   const ALERT_CACHE_KEY = 'jozenji-alerts-v1:' + location.pathname.replace(/[^/]*$/, '');
   let wx = null;   // { published, days: { 'YYYY-MM-DD': { weather, code, pops:{'06':10,...}, popDay, max, min } } }
@@ -734,9 +741,9 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     if (e.venue) box.append(el('div', 'sh-row', `会場：${e.venue}`));
     if (e.kisei) box.append(kiseiLine(e.kisei));
     const acts = el('div', 'sh-foot');   // 下にいつも残る操作の欄（月間カレンダーと同じ形）
-    if (e.url) {
+    if (safeUrl(e.url)) {
       const a = el('a', 'sh-go', '公式ページを開く ↗');
-      a.href = e.url; a.target = '_blank'; a.rel = 'noopener';
+      a.href = safeUrl(e.url); a.target = '_blank'; a.rel = 'noopener';
       acts.append(a);
     }
     const back = el('button', 'sh-back', (!day || day === curDay) ? '‹ 今日の予定へ' : '‹ 1週間の予定へ');
@@ -744,6 +751,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     acts.append(back);
     box.append(acts);
     showSheet();
+    document.querySelector('.sheet-panel').scrollTop = 0;   // 前に見た詳細の途中からにならないように、いつも先頭から（隠れている間は効かないので出したあと）
     document.documentElement.classList.add('sheet-open');
   }
   function closeSheet() {
@@ -922,7 +930,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     const badges = document.getElementById('badges');
     badges.textContent = '';
     const stale = data && data.data_updated_at && (n.ms - Date.parse(data.data_updated_at)) > 10 * 864e5;
-    if (!data) badges.append(el('span', 'badge warn', '予定を読み込めません'));
+    if (!data && fetchFailed) badges.append(el('span', 'badge warn', '予定を読み込めません'));   // まだ読み込み中のときは出さない
     else if (fetchFailed) badges.append(el('span', 'badge warn', 'オフライン（前回のデータ）'));
     else if (stale) badges.append(el('span', 'badge warn', 'データが古くなっています'));
     badges.style.display = badges.children.length ? '' : 'none';
@@ -1138,7 +1146,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
         }
       }
       alerts = [...found.values()].sort((a, b) => b[1] - a[1]);
-      try { localStorage.setItem(ALERT_CACHE_KEY, JSON.stringify({ at: Date.now(), alerts })); } catch (_) {}
+      if (!qs.get('alerts')) try { localStorage.setItem(ALERT_CACHE_KEY, JSON.stringify({ at: Date.now(), alerts })); } catch (_) {}   // 確認用のデータでは、ふだんの保存を上書きしない
     } catch (_) { /* 取れないときは札を出さない（前の札は残す） */ }
   }
 
@@ -1149,12 +1157,12 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
         const r = await fetch(wxUrl, { cache: 'no-cache' });
         if (!r.ok) throw new Error(r.status);
         wx = parseWx(await r.json());
-        try { localStorage.setItem(WX_CACHE_KEY, JSON.stringify(wx)); } catch (_) {}
+        if (!qs.get('wx')) try { localStorage.setItem(WX_CACHE_KEY, JSON.stringify(wx)); } catch (_) {}
       } catch (err) {
         if (!wx) { try { const c = localStorage.getItem(WX_CACHE_KEY); if (c) wx = JSON.parse(c); } catch (_) {} }
       }
     })(), loadObs()]);
-    wxLoading = false;
+    wxLoading = false; lastWxAt = Date.now();
     render(true);
   }
 
@@ -1251,9 +1259,9 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     const r = el('span', 'mk');
     r.append(el('b', '', '交通規制'), document.createTextNode(' ' + [k.area, k.time].filter(Boolean).join(' ')));
     if (k.jozenji) r.append(document.createTextNode(' · ' + jozenjiText(k.jozenji)));
-    if (k.url) {
+    if (safeUrl(k.url)) {
       const a = el('a', 'mapl', '規制図 ›');
-      a.href = k.url; a.target = '_blank'; a.rel = 'noopener';
+      a.href = safeUrl(k.url); a.target = '_blank'; a.rel = 'noopener';
       a.addEventListener('click', ev => ev.stopPropagation());
       r.append(' ', a);
     }
@@ -1335,13 +1343,13 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
       if (!r.ok) throw new Error(r.status);
       const j = await r.json();
       if (!j || !Array.isArray(j.events)) throw new Error('bad data');
-      data = j; fetchFailed = false; lastFetchOk = Date.now();
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(j)); } catch (_) {}
+      data = j; fetchFailed = false; lastFetchOk = Date.now();   // 中身が前と同じなら、下の render は作り直さない
+      if (!qs.get('data')) try { localStorage.setItem(CACHE_KEY, JSON.stringify(j)); } catch (_) {}
     } catch (err) {
       fetchFailed = true;
       if (!data) { try { const c = localStorage.getItem(CACHE_KEY); if (c) data = JSON.parse(c); } catch (_) {} }
     }
-    render(true);
+    render(false);
   }
 
   // 画面が消えないようにする（対応していない環境では何もしない）。
@@ -1352,7 +1360,14 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     if (!KEEP_AWAKE) return;
     try { if ('wakeLock' in navigator && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); } catch (_) {}
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); load(); loadWx(); } });
+  // 別のアプリや公式ページから戻ったとき：日付と時計はすぐ合わせる。予定・天気は前に取ってから5分以上たっていれば取り直す
+  // （公式ページを見て数秒で戻るたびに、5回の通信と描き直しをしないように）
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    keepAwake(); render(false);
+    if (!lastFetchOk || fetchFailed || Date.now() - lastFetchOk > 5 * 60e3) load();
+    if (Date.now() - lastWxAt > 5 * 60e3) loadWx();
+  });
 
   // 毎日決まった時刻にページを読み直して、ページ自体の更新も取り込む
   const bootDay = nowJST().d;
@@ -1363,7 +1378,14 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
 
   setInterval(() => render(false), 15e3);
   setInterval(() => { load(); loadWx(); }, REFETCH_MIN * 60e3);
-  window.addEventListener('resize', () => render(true));
+  // 画面の大きさが変わったとき：表示板はすぐ描き直す。ふだんのスクロール表示では、横幅が変わったときだけ、
+  // 落ち着いてから1回描き直す（スマホでスクロールしてブラウザの上下の帯が出入りするたびに作り直さないように）
+  let lastW = innerWidth, rzTimer = 0;
+  window.addEventListener('resize', () => {
+    if (KIOSK) { render(true); return; }
+    if (innerWidth === lastW) return;
+    lastW = innerWidth; clearTimeout(rzTimer); rzTimer = setTimeout(() => render(true), 150);
+  });
   // 前に開いたときの天気と注意報（3時間以内）があれば、まずそれを出す。新しいものが届いたら入れ替える
   try { const c = localStorage.getItem(WX_CACHE_KEY); if (c) wx = JSON.parse(c); } catch (_) {}
   try { const c = JSON.parse(localStorage.getItem(ALERT_CACHE_KEY) || 'null'); if (c && Date.now() - c.at < 3 * 3600e3) alerts = c.alerts; } catch (_) {}
@@ -1371,6 +1393,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   // 予定は週1回の更新なので、ほぼいつも最新と同じ。新しいものが届いたら描き直す
   if (!qs.get('data')) try { const c = localStorage.getItem(CACHE_KEY); if (c) { data = JSON.parse(c); render(true); } } catch (_) {}
   load(); loadWx(); keepAwake();
+  addEventListener('online', () => { if (!data || fetchFailed) load(); });   // 電波が戻ったら取り直す
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }

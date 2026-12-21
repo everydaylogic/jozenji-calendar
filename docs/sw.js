@@ -16,15 +16,24 @@ self.addEventListener('activate', e => {
       .map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-// 今日・月間の画面を裏で取り直して保存する。ブラウザ側の一時保存（GitHub は10分ほど持つ）を使わず、必ず確かめに行く
-const PAGES = ['./', 'index.html', 'calendar.html'];
-const refreshPages = () => caches.open(CACHE).then(c => Promise.all(PAGES.map(u => {
-  const url = new URL(u, self.registration.scope).href;
-  return fetch(url, { cache: 'no-cache' }).then(res => { if (res.ok) return c.put(url, res); }).catch(() => {});
-})));
+// 今日・月間の画面を裏で取り直して保存する。ブラウザ側の一時保存（GitHub は10分ほど持つ）を使わず、必ず確かめに行く。
+// トップ（./）と index.html は同じものなので1回だけ取って両方に入れる。続けて行き来したときは1分に1回まで
+let lastRefresh = 0;
+const refreshPages = () => {
+  if (Date.now() - lastRefresh < 60e3) return Promise.resolve();
+  lastRefresh = Date.now();
+  const at = u => new URL(u, self.registration.scope).href;
+  return caches.open(CACHE).then(c => Promise.all([
+    fetch(at('index.html'), { cache: 'no-cache' }).then(res => { if (res.ok) return Promise.all([c.put(at('index.html'), res.clone()), c.put(at('./'), res)]); }).catch(() => {}),
+    fetch(at('calendar.html'), { cache: 'no-cache' }).then(res => { if (res.ok) return c.put(at('calendar.html'), res); }).catch(() => {}),
+  ]));
+};
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // 予定などのデータ（.json）は画面側が自分で前回の分を覚えている。ここで古い保存分を「取れた」ことにして返すと、
+  // 画面が圏外に気づけず「オフライン」と出せないので、手を出さない
+  if (new URL(req.url).pathname.endsWith('.json')) return;
   const key = new URL(req.url); key.search = '';
   const fromNet = () => fetch(req).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key.href, copy)); }
