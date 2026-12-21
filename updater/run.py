@@ -150,7 +150,8 @@ def detail_diffs(a: list[dict], b: list[dict], an: str, bn: str) -> list[str]:
         da, db = x.get("dt") or {}, y.get("dt") or {}
         if da or db:
             days = sorted(set(da) | set(db))
-            bad = [d for d in days if da.get(d) != db.get(d)]
+            hms = lambda s: re.findall(r"\d{1,2}:\d{2}", s or "")   # 書き方（①や「開演」）の違いは見ず、時刻だけ比べる
+            bad = [d for d in days if hms(da.get(d)) != hms(db.get(d))]
             if bad:
                 d0 = bad[0]
                 out.append(f'{name}：日ごとの時間が{len(bad)}日分違う（例 {d0[5:]} {an} {da.get(d0) or "なし"}／{bn} {db.get(d0) or "なし"}）')

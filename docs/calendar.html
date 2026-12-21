@@ -137,6 +137,9 @@ body.night .wrap{opacity:.35}
 .sh-kz .mapl{color:var(--text);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 .sh-go{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--text);color:var(--bg);font-size:16px;font-weight:700;text-decoration:none}
 html.sheet-open,html.sheet-open body{overflow:hidden}
+/* 日ごとに時間が違う公演 */
+.sh-days{display:grid;gap:4px}.sh-days .sh-dh{color:var(--muted);font-size:12px}
+.sh-days>div:not(.sh-dh){display:grid;grid-template-columns:76px 1fr;gap:8px}.sh-days .on{font-weight:700}
 /* 下にいつも残る操作の欄（公式ページ・戻る）。一覧が長くてもスクロールで隠れない */
 .sh-foot{position:sticky;bottom:0;z-index:1;display:flex;flex-direction:column;gap:8px;margin-top:4px;
   padding:12px 0 max(22px,env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -10px 12px -10px rgba(0,0,0,.18)}
@@ -410,6 +413,17 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   // ---- 予定の詳細（下から出る。今日の画面と同じ作り）
   const fullDate = s => { const [, m, d] = parts(s); return `${m}月${d}日（${WD[dowOfIso(s)]}）`; };
   const shortDate = s => `${md(s)}（${WD[dowOfIso(s)]}）`;
+  // 数日続く公演で、その日の開演時刻が分かるもの（大きな祭りは別の出し方をするので除く）
+  const showOn = (e, day) => !e.major && e.start !== e.end && !!(e.dt && e.dt[day]);
+  // 数日分の時刻がまとめて書かれていて、どの日のものか分けられていない文（「①13:30 ②18:30（29日）」など）
+  const mixedDays = (e, raw) => e.start !== e.end && !e.dt && /[①-⑨]|\d\s*日/.test(raw);
+  // 詳細に出す「日ごとの時間」。見ている日を太字にする
+  function dayTimesList(e, day) {
+    const g = el('div', 'sh-row sh-days');
+    g.append(el('div', 'sh-dh', '日ごとの時間'));
+    Object.keys(e.dt).sort().forEach(d => { const r = el('div', d === day ? 'on' : ''); r.append(el('span', 'dd', shortDate(d)), el('span', '', e.dt[d])); g.append(r); });
+    return g;
+  }
   function openSheet(e, day, backDay) {
     const src = SRC[e.s] || { name: '', color: '#adb5bd' };
     const box = document.getElementById('sheetBody');
@@ -423,15 +437,16 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     box.append(head, el('h2', 'sh-title', e.title));
     box.append(el('div', 'sh-date', e.start === e.end ? fullDate(e.start) : `${shortDate(e.start)}〜${shortDate(e.end)}`));
     const raw = (e.dt && e.dt[day]) || e.time || '';
-    const t = parseTime(raw);
-    if (t && !e.dt) {
+    const t = mixedDays(e, raw) ? null : parseTime(raw);
+    if (t && (!e.dt || !e.major)) {
       const g = el('div', 'sh-times');
       const cell = (label, v) => { const c = el('div', 'sh-t'); c.append(el('span', '', label), el('b', '', v)); g.append(c); };
       if (t.open) cell('開場', hm(t.open));
-      cell(t.label === '開演' || t.open ? '開演' : '開始', hm(t));
+      cell(t.label === '開演' || t.open || /開演/.test(raw) ? '開演' : '開始', hm(t));
       if (t.end) cell('終わり', hm(t.end));
       box.append(g);
-      if (/[①②③④]/.test(raw)) box.append(el('div', 'sh-row', `書かれている時間：${raw}`));
+      if (e.dt) box.append(dayTimesList(e, day));
+      else if (/[①②③④]/.test(raw)) box.append(el('div', 'sh-row', `書かれている時間：${raw}`));
     } else if (e.dt) {
       if (e.dt[day]) box.append(el('div', 'sh-row', `${shortDate(day)}の点灯：${e.dt[day]}`));
       if (e.time) box.append(el('div', 'sh-row', `点灯時間：${e.time}`));
@@ -690,7 +705,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     }
     // 日ごとに時間が違う催し（光のページェントの点灯時間など）は、その日の時間を出す
     const list = evOn(sel).map(e => ({ e, t: e.dt && e.dt[sel] ? parseTime(e.dt[sel]) : e.start === e.end ? parseTime(e.time) : null }))
-      .sort((a, b) => (a.e.start === a.e.end ? 0 : 1) - (b.e.start === b.e.end ? 0 : 1)
+      .sort((a, b) => (a.e.start === a.e.end || showOn(a.e, sel) ? 0 : 1) - (b.e.start === b.e.end || showOn(b.e, sel) ? 0 : 1)
         || (a.t ? a.t.h * 60 + a.t.m : 9999) - (b.t ? b.t.h * 60 + b.t.m : 9999));
     if (!list.length) { box.append(el('p', 'none', 'この日のイベントはありません')); return; }
     const ul = el('ul', 'evs');

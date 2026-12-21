@@ -309,6 +309,38 @@ def parse_hall_schedule(pdf: bytes, year: int, month: int, url: str) -> list[dic
     return merged
 
 
+def hall_day_times(time_s: str, ds: str, de: str) -> dict:
+    """数日続く公演の「①開場12:45 開演13:30 ②… 1月30日(土)③…」「18:00 / 6日(土)12:30・17:30 / 7日(日)12:00」を
+    日ごとの時間 {"2027-01-29": "①開場12:45 開演13:30 ②…", …} に分ける。日付と曜日が1つでも合わなければ {}（推測で出さない）。"""
+    if not de or de == ds:
+        return {}
+    start, end = date.fromisoformat(ds), date.fromisoformat(de)
+    s = re.sub(r"\[[^\]]*\]", "", time_s)          # [全4回公演]
+    marks = list(re.finditer(r"(?:(\d{1,2})\s*月\s*)?(\d{1,2})\s*日\s*\(([月火水木金土日])[^)]*\)", s))
+    if not marks:                                   # 日ごとに書かれていない（展示会など）
+        return {}
+    segs = [(start, s[:marks[0].start()])]
+    cur = start
+    for i, m in enumerate(marks):
+        d = next((x for n in range((end - start).days + 1) for x in [start + timedelta(days=n)]
+                  if x > cur and x.day == int(m.group(2)) and (not m.group(1) or x.month == int(m.group(1)))), None)
+        if not d or _WD[d.weekday()] != m.group(3):
+            return {}
+        cur = d
+        segs.append((d, s[m.end():marks[i + 1].start() if i + 1 < len(marks) else len(s)]))
+    out = {}
+    for d, seg in segs:
+        seg = re.sub(r"[①-⑳]", " ", seg)
+        # 1回ずつに分ける：「開場…開演…」の組、または「12:30・17:30」のような時刻の並び
+        shows = re.findall(r"開場\s*\d{1,2}:\d{2}\s*開演\s*\d{1,2}:\d{2}|開演\s*\d{1,2}:\d{2}|\d{1,2}:\d{2}", seg)
+        shows = [re.sub(r"\s*開演\s*", " 開演", re.sub(r"開場\s*", "開場", x)).strip() for x in shows]
+        shows = [x if "開演" in x else f"開演{x}" for x in shows]
+        if not shows:
+            return {}
+        out[d.isoformat()] = shows[0] if len(shows) == 1 else " ".join(chr(0x2460 + i) + x for i, x in enumerate(shows))
+    return out
+
+
 def parse_hall_events(html: str, base: str) -> list[dict]:
     """主催・共催公演一覧（イベント情報ページ）を読む。"""
     soup = BeautifulSoup(html, "html.parser")
@@ -356,6 +388,9 @@ def parse_hall_events(html: str, base: str) -> list[dict]:
         out.append({"title": nf(a.get_text(" ", strip=True)), "date_start": ds,
                     "date_end": de if de and de != ds else "", "time": time_s, "venue": HALL,
                     "url": urljoin(base, a["href"]), "note": note[:60]})
+        dts = hall_day_times(time_s, ds, de)
+        if dts:
+            out[-1]["day_times"] = dts
     return out
 
 

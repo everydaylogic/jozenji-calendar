@@ -410,6 +410,10 @@ button.arow,button.sec{background:transparent}
 #ahead .dayg.tmr .arow .when,#ahead .dayg.tmr .arow .name{font-size:14px;font-weight:700}
 #ahead .dayg .arow+.arow{border-top:1px solid var(--line)}
 #ahead .anone{font-size:12px;padding-top:6px;padding-bottom:6px}
+/* 日ごとに時間が違う公演 */
+.sh-days{display:grid;gap:4px}.sh-days .sh-dh{color:var(--muted);font-size:12px}
+.sh-days>div:not(.sh-dh){display:grid;grid-template-columns:76px 1fr;gap:8px}.sh-days .on{font-weight:700}
+.card .pd{align-self:flex-start;justify-self:start;display:inline-block;margin-top:3px;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 5px;white-space:nowrap}
 /* 今日の予定の間の線（押せるボタンの枠を消す設定より後に書いて、線を残す） */
 .page>button.card{border-top:1px solid var(--line)}
 .page>button.card.c-first,.page>button.card:first-child{border-top:0}
@@ -684,7 +688,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
       const item = { ...e, color: src.color, srcName: src.name };
       if (src.kind === 'clinic') continue;   // 健診は日付の下の緑の帯（renderClinic）に出す
       const t = parseTime(timeOn(e, today));
-      if (e.start === e.end) {
+      if (e.start === e.end || showOn(e, today)) {   // 数日続く公演も、今日の開演時刻が分かれば1日だけの公演と同じ欄に
         item.t = t;
         timed.push(item);
       } else {
@@ -711,6 +715,17 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
 
   const fullDate = iso => { const [y, m, d] = iso.split('-').map(Number); return `${m}月${d}日（${WEEK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}）`; };
   const shortDate = iso => `${md(iso)}（${WEEK[dowOfIso(iso)]}）`;
+  // 数日続く公演で、その日の開演時刻が分かるもの（大きな祭りは別の出し方をするので除く）
+  const showOn = (e, day) => !e.major && e.start !== e.end && !!(e.dt && e.dt[day]);
+  // 数日分の時刻がまとめて書かれていて、どの日のものか分けられていない文（「①13:30 ②18:30（29日）」など）
+  const mixedDays = (e, raw) => e.start !== e.end && !e.dt && /[①-⑨]|\d\s*日/.test(raw);
+  // 詳細に出す「日ごとの時間」。見ている日を太字にする
+  function dayTimesList(e, day) {
+    const g = el('div', 'sh-row sh-days');
+    g.append(el('div', 'sh-dh', '日ごとの時間'));
+    Object.keys(e.dt).sort().forEach(d => { const r = el('div', d === day ? 'on' : ''); r.append(el('span', 'dd', shortDate(d)), el('span', '', e.dt[d])); g.append(r); });
+    return g;
+  }
   function openSheet(e, day) {
     const S = srcMap(), src = S[e.s] || { name: '', color: '#adb5bd' };
     const box = document.getElementById('sheetBody');
@@ -725,15 +740,16 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     box.append(head, el('h2', 'sh-title', e.title));
     box.append(el('div', 'sh-date', e.start === e.end ? fullDate(e.start) : `${shortDate(e.start)}〜${shortDate(e.end)}`));
     const raw = timeOn(e, day || e.start) || '';
-    const t = parseTime(raw);
-    if (t && !e.dt) {
+    const t = mixedDays(e, raw) ? null : parseTime(raw);
+    if (t && (!e.dt || !e.major)) {
       const g = el('div', 'sh-times');
       const cell = (label, v) => { const c = el('div', 'sh-t'); c.append(el('span', '', label), el('b', '', v)); g.append(c); };
       if (t.open) cell('開場', hm(t.open));
-      cell(t.label === '開演' || t.open ? '開演' : '開始', hm(t));
+      cell(t.label === '開演' || t.open || /開演/.test(raw) ? '開演' : '開始', hm(t));
       if (t.end) cell('終わり', hm(t.end));
       box.append(g);
-      if (/[①②③④]/.test(raw)) box.append(el('div', 'sh-row', `書かれている時間：${raw}`));
+      if (e.dt) box.append(dayTimesList(e, day));
+      else if (/[①②③④]/.test(raw)) box.append(el('div', 'sh-row', `書かれている時間：${raw}`));
     } else if (e.dt) {   // 日ごとに時間が違う催し（光のページェントの点灯時間）
       if (day && e.dt[day]) box.append(el('div', 'sh-row', `${day === curDay ? '今日' : shortDate(day)}の点灯：${e.dt[day]}`));
       if (e.time) box.append(el('div', 'sh-row', `点灯時間：${e.time}`));
@@ -846,6 +862,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     m.append(el('div', 'title', item.title));
     const v = el('div', 'venue'); v.append(dot(item.color), el('span', '', item.venue || item.srcName));
     m.append(v);
+    if (item.start !== item.end) m.append(el('span', 'pd', `${md(item.start)}〜${md(item.end)}`));   // 数日続く公演の会期
     c.append(t, m);
     return c;
   }
@@ -1307,10 +1324,10 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
         hd.append(cl);
       }
       g.append(hd);
-      const list = data.events.filter(e => e.start === day && (S[e.s] || {}).kind !== 'clinic')
+      const list = data.events.filter(e => (e.start === day || showOn(e, day)) && (S[e.s] || {}).kind !== 'clinic')
         .map(e => ({ e, t: parseTime(timeOn(e, day)) }))
         .sort((a, b) => (a.t ? mins(a.t) : -1) - (b.t ? mins(b.t) : -1));
-      // 1週間の欄に並ぶのは、その日に始まる予定だけ。会期中の催しがあるかで文言を分ける
+      // 1週間の欄に並ぶのは、その日に始まる予定と、数日続く公演のその日の分。会期中の催しがあるかで文言を分ける
       if (!list.length) {
         const cont = data.events.some(e => e.start < day && day <= e.end && (S[e.s] || {}).kind !== 'clinic');
         g.append(el('div', 'anone', cont ? '会期中の催しのみ' : '予定なし'));
