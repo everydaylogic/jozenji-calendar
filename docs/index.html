@@ -552,7 +552,9 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     '36': ['大雪特別警報', 4], '06': ['大雪警報', 2], '12': ['大雪注意報', 1],
     '14': ['雷注意報', 1],
   };
-  const ALERT_ON = ['発表', '継続', '警報から注意報', '特別警報から警報', '特別警報から注意報'];
+  // この2つ以外の状態は、すべて「出ている」とみなす。「注意報から警報」「危険警報から警報」のような切り替わりの書き方が
+  // いろいろあり、出ている側を並べて選ぶと、知らない書き方のときに警報が画面から消えてしまうため
+  const ALERT_OFF = ['解除', '発表警報・注意報はなし'];
   let alerts = [];   // [[名前, 重さ], ...] 重い順
   const obsUrl = localJson(qs.get('obs'));            // テスト用: ?obs=保存した観測.json
   // テスト用のパラメータは月間カレンダーへのリンクにも引き継ぐ
@@ -1141,7 +1143,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
           if (it.areaCode !== ALERT_AREA) continue;
           for (const k of it.kinds || []) {
             const def = ALERT_NAMES[k.code];
-            if (def && ALERT_ON.includes(k.status)) found.set(k.code, def);
+            if (def && !ALERT_OFF.includes(k.status)) found.set(k.code, def);
           }
         }
       }

@@ -178,6 +178,48 @@ def check_prod_fresh(prod: dict, now: dt.datetime) -> str | None:
     return None
 
 
+# 画面が直接読んでいる気象庁のデータ（docs/index.html と同じ場所）。URL が変わっても画面は「警報なし」と同じ見た目になるので、
+# 週1回ここで確かめて知らせる。古いURLのファイルは消えずに昔の内容のまま残ることがあるので、発表の日時も見る
+JMA_ALERT = "https://www.jma.go.jp/bosai/warning/data/r8/040000.json"
+JMA_WX = "https://www.jma.go.jp/bosai/forecast/data/forecast/040000.json"
+JMA_AREA = "0410001"      # 仙台市東部
+JMA_ALERT_OLD_DAYS = 30   # 宮城県のどの警報・注意報も、これだけ新しい発表が無ければおかしい
+JMA_WX_OLD_DAYS = 2       # 予報は1日3回発表される
+
+
+def jma_problem(name: str, data, now: dt.datetime, old_days: int, area: str = "") -> str:
+    """気象庁のデータの形と新しさを見て、おかしければ理由を返す。"""
+    if not isinstance(data, list) or not data:
+        return f"{name}の形が変わっています"
+    times = [dt.datetime.fromisoformat(r["reportDatetime"]) for r in data if isinstance(r, dict) and r.get("reportDatetime")]
+    if not times:
+        return f"{name}に発表の日時がありません"
+    if area and not any(i.get("areaCode") == area for r in data for i in (r.get("warning") or {}).get("class20Items") or []):
+        return f"{name}に仙台市東部（{area}）がありません"
+    if (now - max(times)).days >= old_days:
+        return f"{name}の最新の発表が {max(times):%Y/%m/%d} のままです"
+    return ""
+
+
+def check_jma() -> None:
+    now = dt.datetime.now(JST)
+    for name, url, days, area in (("警報・注意報", JMA_ALERT, JMA_ALERT_OLD_DAYS, JMA_AREA), ("天気予報", JMA_WX, JMA_WX_OLD_DAYS, "")):
+        why = ""
+        for i in range(3):
+            try:
+                r = requests.get(url, timeout=30)
+                r.raise_for_status()
+                why = jma_problem(name, r.json(), now, days, area)
+                break
+            except Exception as e:  # noqa: BLE001
+                why = f"{name}を読み込めませんでした（{type(e).__name__}）"
+                if i < 2:
+                    time.sleep(10)
+        log.info("jma %s: %s", name, why or "ok")
+        if why:
+            PROBLEMS.append(f"気象庁：{why}。画面に{name}が出ていない可能性があります。URL や形式が変わっていないか確認してください（{url}）")
+
+
 def compare_with_prod(ctx, prev_mine: dict | None) -> list[str]:
     if COMPARE_WITH_PROD:
         try:
@@ -247,6 +289,7 @@ def main() -> int:
                     str(ROOT / "docs" / "events.json"), "--clinic", str(ROOT / "data" / "clinic_calendar.json")],
                    check=True)
     report += ["", f"合計 {(time.time() - t_all)/60:.1f}分", ""] + compare_with_prod(ctx, prev_mine)
+    check_jma()
     text = "\n".join(report) + "\n"
     prob_path = ROOT / "problems.md"
     if PROBLEMS:

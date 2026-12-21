@@ -826,6 +826,22 @@ def _hm(t: str) -> str:
     return f"{int(m.group(1))}:{int(m.group(2) or 0):02d}" if m else ""
 
 
+def _near_date(text: str, today: date) -> str:
+    """年の書かれていない「12月4日(金曜日)」を、曜日が合う年のうち今日にいちばん近い日にする。
+    公園の表は今日の前後しか載らない。年明けに去年の12月の表が残っていても、来年の12月と取り違えないようにする。"""
+    m = re.search(r"(\d{1,2})月(\d{1,2})日\s*(?:\(\s*([月火水木金土日]))?", text)
+    if not m:
+        return ""
+    cands = []
+    for y in (today.year - 1, today.year, today.year + 1):
+        try:
+            cands.append(date(y, int(m.group(1)), int(m.group(2))))
+        except ValueError:
+            continue
+    fit = [d for d in cands if m.group(3) and _WD[d.weekday()] == m.group(3)] or cands
+    return min(fit, key=lambda d: abs((d - today).days)).isoformat() if fit else ""
+
+
 def parse_park(html: str, today: date) -> list[dict]:
     """市の「青葉区管内公園イベント案内」の表（開催日時・会場／イベント名／開催内容）から勾当台公園の行を読む。"""
     soup = BeautifulSoup(html, "html.parser")
@@ -841,13 +857,15 @@ def parse_park(html: str, today: date) -> list[dict]:
             when = nf(c[0])
             if "勾当台" not in when:
                 continue
-            ds = parse_date(when, ref=today)
+            has_year = re.search(r"(?:令和\s*\d{1,2}|20\d\d)\s*年", when)
+            ds = parse_date(when, ref=today) if has_year else _near_date(when, today)
             if not ds:
                 continue
             dm = re.findall(r"(\d{1,2})月(\d{1,2})日", when)
             de = ""
-            if len(dm) > 1:
-                de = parse_date(f"{dm[-1][0]}月{dm[-1][1]}日", ref=today) or ""
+            if len(dm) > 1:   # 終わりの日は、始まりの日と同じ年（始まりより前の月日なら次の年）
+                y0, (mo, d) = int(ds[:4]), map(int, dm[-1])
+                de = next((x for x in (parse_date(f"{y}-{mo}-{d}") or "" for y in (y0, y0 + 1)) if x >= ds), "")
             tm = re.search(r"(\d{1,2}時(?:\d{1,2}分)?)\s*[〜~～\-－]\s*(\d{1,2}時(?:\d{1,2}分)?)", when)
             venue = when[when.index("勾当台"):].replace(" ", "") if "勾当台" in when else "勾当台公園"
             content = nf(c[2]) if len(c) > 2 else ""

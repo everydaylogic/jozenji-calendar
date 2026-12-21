@@ -97,7 +97,13 @@ jobs:
           else
             git commit -m "events.json を更新（$(TZ=Asia/Tokyo date +%F)）"
             # 手で動かした別の更新などが途中で入っていることがあるので、取り込んでから送る
-            for i in 1 2 3; do git pull -q --rebase && git push && break; sleep 10; done
+            # 3回とも送れなければ失敗にする（成功のまま終わると、データが古いままなのに知らせが出ないため）
+            sent=""
+            for i in 1 2 3; do
+              if git pull -q --rebase && git push; then sent=1; break; fi
+              sleep 10
+            done
+            [ -n "$sent" ] || { echo "更新したデータを保存できませんでした"; exit 1; }
           fi
 
       - name: 問題があれば Issue で知らせる
