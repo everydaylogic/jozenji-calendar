@@ -303,9 +303,13 @@ def parse_hall_schedule(pdf: bytes, year: int, month: int, url: str) -> list[dic
         p = merged[-1] if merged else None
         if p and key(p["title"]) == key(e["title"]) and \
                 date.fromisoformat(end_of(p)) + timedelta(days=1) == date.fromisoformat(e["date_start"]):
+            p.setdefault("day_times", {p["date_start"]: p["time"]})[e["date_start"]] = e["time"]
             p["date_end"] = e["date_start"]
         else:
             merged.append(e)
+    for p in merged:   # 時刻の書かれていない日が1つでもあれば、日ごとの時間は出さない
+        if "day_times" in p and not all(p["day_times"].values()):
+            del p["day_times"]
     return merged
 
 
