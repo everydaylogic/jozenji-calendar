@@ -164,12 +164,12 @@
    "is_new": false
   }
  ],
- "fetched_at": "2026-12-20T09:03:26+09:00",
+ "fetched_at": "2026-12-27T10:03:51+09:00",
  "kind": "park",
  "last_ok_at": "2026-12-20T09:03:26+09:00",
- "message": "",
+ "message": "公園イベント案内の表が見つかりません",
  "name": "勾当台公園",
- "ok": true,
+ "ok": false,
  "order": 3.5,
  "url": "https://www.city.sendai.jp/aoba-koen-somu/aobaku/koen/shokai.html",
  "url_big": "https://sendaihikape.jp/event/",
