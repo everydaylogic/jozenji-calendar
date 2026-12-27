@@ -88,6 +88,12 @@ def end_of(e: dict) -> str:
     return e.get("date_end") or e["date_start"]
 
 
+def _head(k: str) -> str:
+    """名前の先頭6文字。どの催しにも付く「SENDAI」「仙台」は外して比べる（長い会期の催しが、別の「SENDAI○○」を消さないように）。"""
+    r = re.sub(r"^(?:sendai|仙台)", "", k)
+    return (r if len(r) >= 4 else k)[:6]
+
+
 def same_event(a: dict, b: dict) -> bool:
     """会期が重なり、名前が似ていれば同じ催し。"""
     if end_of(a) < b["date_start"] or end_of(b) < a["date_start"]:
@@ -95,7 +101,7 @@ def same_event(a: dict, b: dict) -> bool:
     ka, kb = key(a["title"]), key(b["title"])
     if not ka or not kb:
         return False
-    if ka[:6] in kb or kb[:6] in ka:
+    if _head(ka) in kb or _head(kb) in ka:
         return True
     return SequenceMatcher(None, ka, kb).ratio() >= 0.6
 
@@ -783,7 +789,7 @@ _DASH = "[~〜～\\-－–—]"
 
 def _wd_set(label: str) -> set[int]:
     """「日~木」「金・土」「月曜日~木曜日」を曜日の番号（月=0）の集合にする。読めなければ空。"""
-    s = re.sub(r"曜日?", "", label)
+    s = re.sub(r"曜日?", "", label).replace("平日", "月~金")
     out: set[int] = set()
     for part in re.split(r"[・、,]", s):
         m = re.fullmatch(rf"\s*([月火水木金土日])\s*(?:{_DASH}\s*([月火水木金土日]))?\s*", part)
@@ -797,6 +803,42 @@ def _wd_set(label: str) -> set[int]:
                 break
             a = (a + 1) % 7
     return out
+
+
+def _hours_by_day(hours: str, start: date, end: date) -> tuple[list[str], dict]:
+    """「日~木 18:00~21:00 金・土 18:00~22:00 ※12月24日 18:00~22:00」を、まとめの文と日ごとの時間に分ける。"""
+    rules, special, summary, prev_end = [], {}, [], 0
+    for r in re.finditer(rf"(\d{{1,2}}:\d{{2}})\s*{_DASH}\s*(\d{{1,2}}:\d{{2}})", hours):
+        rng = f"{r.group(1)}〜{r.group(2)}"
+        label = re.sub(r"^[\s※/／:：]+|[\s※/／:：]+$", "", hours[prev_end:r.start()])
+        prev_end = r.end()
+        dm = re.findall(r"(?:(\d{1,2})月)?(\d{1,2})日", label)
+        if dm:
+            for mo, d in dm:
+                for y in sorted({start.year, end.year}):
+                    try:
+                        x = date(y, int(mo or start.month), int(d))
+                    except ValueError:
+                        continue
+                    if start <= x <= end:
+                        special[x] = rng
+                        summary.append(f"{x.month}/{x.day} {rng}")
+                        break
+        elif not label:
+            rules.append(({0, 1, 2, 3, 4, 5, 6}, rng))
+            summary.append(rng)
+        elif _wd_set(label):
+            rules.append((_wd_set(label), rng))
+            lab = re.sub(_DASH, "〜", re.sub(r"曜日?", "", label)).replace(" ", "")
+            summary.append(f"{lab} {rng}")
+    day_times = {}
+    x = start
+    while x <= end:
+        tm = special.get(x) or next((rng for wds, rng in rules if x.weekday() in wds), "")
+        if tm:
+            day_times[x.isoformat()] = tm
+        x += timedelta(days=1)
+    return summary, day_times
 
 
 def parse_hikape(text: str, today: date) -> dict | None:
@@ -820,34 +862,7 @@ def parse_hikape(text: str, today: date) -> dict | None:
         return None
     hm = re.search(r"点灯時間(.*?)(?:点灯区間|$)", t[m.end():m.end() + 500])
     hours = hm.group(1) if hm else ""
-    rules, special, summary, prev_end = [], {}, [], 0
-    for r in re.finditer(rf"(\d{{1,2}}:\d{{2}})\s*{_DASH}\s*(\d{{1,2}}:\d{{2}})", hours):
-        rng = f"{r.group(1)}〜{r.group(2)}"
-        label = re.sub(r"^[\s※/／:：]+|[\s※/／:：]+$", "", hours[prev_end:r.start()])
-        prev_end = r.end()
-        dm = re.findall(r"(?:(\d{1,2})月)?(\d{1,2})日", label)
-        if dm:
-            for mo, d in dm:
-                try:
-                    x = date(start.year, int(mo or start.month), int(d))
-                except ValueError:
-                    continue
-                if start <= x <= end:
-                    special[x] = rng
-                    summary.append(f"{x.month}/{x.day} {rng}")
-        elif not label:
-            rules.append(({0, 1, 2, 3, 4, 5, 6}, rng))
-            summary.append(rng)
-        elif _wd_set(label):
-            rules.append((_wd_set(label), rng))
-            summary.append(f"{re.sub(_DASH, '〜', label).replace(' ', '')} {rng}")
-    day_times = {}
-    x = start
-    while x <= end:
-        tm = special.get(x) or next((rng for wds, rng in rules if x.weekday() in wds), "")
-        if tm:
-            day_times[x.isoformat()] = tm
-        x += timedelta(days=1)
+    summary, day_times = _hours_by_day(hours, start, end)
     vm = re.search(r"点灯区間\s*([^()]{1,20})\(([^)]{1,80})\)", t[m.end():m.end() + 800])
     if vm:
         inner = re.sub(r"\s*(?:東側|西側|北側|南側)\s*[:：]\s*", "", vm.group(2))
@@ -881,57 +896,92 @@ def _near_date(text: str, today: date) -> str:
     return min(fit, key=lambda d: abs((d - today).days)).isoformat() if fit else ""
 
 
+PARK_PLACE = re.compile(r"勾当台|定禅寺通")   # 市の公園の表から拾う会場
+_DAY = r"(\d{1,2})日\s*(?:\([^)]*\))?"
+_PARK_SPAN = re.compile(rf"(\d{{1,2}})月{_DAY}\s*(?:{_DASH}|から)\s*(?:(\d{{1,2}})月)?{_DAY}")
+BRIGHT_URL = "https://www.sendai-brightnights-story.jp/"
+
+
+def _park_official(e: dict) -> dict:
+    """定禅寺通りの大きな催しは、題名・会場・リンクを決まった書き方にそろえ、大きな祭りとして扱う。"""
+    if "brightnights" in key(e["title"]):
+        e.update({"title": "SENDAI Bright-Nights STORY", "venue": "定禅寺通", "url": BRIGHT_URL,
+                  "note": "市の公園イベント案内の点灯時間", "big": True, "major": True})
+    return e
+
+
 def parse_park(html: str, today: date) -> list[dict]:
-    """市の「青葉区管内公園イベント案内」の表（開催日時・会場／イベント名／開催内容）から勾当台公園の行を読む。"""
+    """市の「青葉区管内公園イベント案内」の表（開催日時・会場／イベント名／開催内容）から、勾当台公園と定禅寺通の行を読む。
+    表はあるのに当てはまる行が無い月は空のリストを返す。表が無い・形が変わったときは RuntimeError。"""
     soup = BeautifulSoup(html, "html.parser")
-    out = []
+    out, tables, unread, header_ok = [], 0, [], False
     for table in soup.find_all("table"):
         rows = table.find_all("tr")
         if not rows or "イベント" not in rows[0].get_text():
             continue
+        tables += 1
+        first = rows[0].find(["th", "td"])
+        header_ok = header_ok or bool(first and "会場" in first.get_text())
         for tr in rows[1:]:
             c = [td.get_text(" ", strip=True) for td in tr.find_all(["th", "td"])]
             if len(c) < 2:
                 continue
             when = nf(c[0])
-            if "勾当台" not in when:
+            place = PARK_PLACE.search(when)
+            if not place:
                 continue
+            title = join_ja(nf(c[1]))
             has_year = re.search(r"(?:令和\s*\d{1,2}|20\d\d)\s*年", when)
             ds = parse_date(when, ref=today) if has_year else _near_date(when, today)
             if not ds:
+                unread.append(title)
                 continue
-            dm = re.findall(r"(\d{1,2})月(\d{1,2})日", when)
+            span = _PARK_SPAN.search(when)
+            if span:
+                end_md = (span.group(3) or span.group(1), span.group(4))
+            else:
+                dm = re.findall(r"(\d{1,2})月(\d{1,2})日", when)
+                end_md = dm[-1] if len(dm) > 1 else None
             de = ""
-            if len(dm) > 1:   # 終わりの日は、始まりの日と同じ年（始まりより前の月日なら次の年）
-                y0, (mo, d) = int(ds[:4]), map(int, dm[-1])
+            if end_md:   # 終わりの日は、始まりの日と同じ年（始まりより前の月日なら次の年）
+                y0, (mo, d) = int(ds[:4]), map(int, end_md)
                 de = next((x for x in (parse_date(f"{y}-{mo}-{d}") or "" for y in (y0, y0 + 1)) if x >= ds), "")
             tm = re.search(r"(\d{1,2}時(?:\d{1,2}分)?)\s*[〜~～\-－]\s*(\d{1,2}時(?:\d{1,2}分)?)", when)
-            venue = when[when.index("勾当台"):].replace(" ", "") if "勾当台" in when else "勾当台公園"
+            time_s, day_times = f"{_hm(tm.group(1))}〜{_hm(tm.group(2))}" if tm else "", {}
+            if span and de > ds:   # 曜日や日で時間が違うときは、日ごとの時間にする（全部の日が分かるときだけ）
+                hours = re.sub(r"\d{1,2}時(?:\d{1,2}分)?", lambda m: _hm(m.group(0)), when[span.end():place.start()])
+                d0, d1 = date.fromisoformat(ds), date.fromisoformat(de)
+                summary, dts = _hours_by_day(hours, d0, d1)
+                if len(set(dts.values())) > 1 and len(dts) == (d1 - d0).days + 1:
+                    time_s, day_times = "／".join(summary), dts
             content = nf(c[2]) if len(c) > 2 else ""
             org = re.search(r"主催\s*[:：]\s*(.+)", content)
             org = re.split(r"\s*(?:電話|TEL|tel|☎)", org.group(1))[0].strip() if org else ""
-            title = join_ja(nf(c[1]))
-            out.append({"title": title, "date_start": ds, "date_end": de if de and de != ds else "",
-                        "time": f"{_hm(tm.group(1))}〜{_hm(tm.group(2))}" if tm else "",
-                        "venue": venue, "url": PARK_URL, "note": org})
-    return out
-
-
-def _park_table(ctx: Ctx) -> list[dict]:
-    out = parse_park(ctx.get(PARK_URL).text, ctx.today)
-    if not out:
+            e = {"title": title, "date_start": ds, "date_end": de if de and de != ds else "", "time": time_s,
+                 "venue": when[place.start():].replace(" ", ""), "url": PARK_URL, "note": org}
+            if day_times:
+                e["day_times"] = day_times
+            out.append(_park_official(e))
+    if not tables:
         raise RuntimeError("公園イベント案内の表が見つかりません")
+    if not out and unread:
+        raise RuntimeError(f"公園イベント案内の日付を読み取れません（{unread[0]}）")
+    if not out and not header_ok:
+        raise RuntimeError("公園イベント案内の表の形が変わりました（会場の列が見つかりません）")
     return out
 
 
 def kotodai(prev: dict, ctx: Ctx) -> dict:
     notes = []
     prev_ev = prev.get("events", [])
-    table = _park_table(ctx)                       # (a) 失敗したら全体を失敗扱い
-    tmin = min(e["date_start"] for e in table)
+    table = parse_park(ctx.get(PARK_URL).text, ctx.today)   # (a) 失敗したら全体を失敗扱い
+    if not table:
+        log.info("kotodai (a): 市の公園の表に、勾当台公園・定禅寺通の行はありません")
+    big_new, problems = [e for e in table if e.get("big")], []
+    table = [e for e in table if not e.get("big")]
+    tmin = min((e["date_start"] for e in table), default="9999-12-31")   # ふだんの催しが無い月は、前回のものを残す
     regular = table + [e for e in prev_ev if not e.get("big") and e["date_start"] < tmin]
 
-    big_new, problems = [], []
     hikape = None
     if ctx.today.month in (10, 11, 12):           # (b0) 光のページェント本体（公式サイト・AIなし）
         try:

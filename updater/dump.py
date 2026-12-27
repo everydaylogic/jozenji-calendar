@@ -28,6 +28,7 @@ def main():
     jobs += [("hall_event.html", "https://miyagi-hall.jp/event/"),
              ("hall_top.html", "https://miyagi-hall.jp/"),
              ("park.html", sites.PARK_URL),
+             ("mitsukoshi.pdf", sites.MK_PDF),
              ("hikape_overview.html", "https://sendaihikape.jp/overview/"),
              ("hikape_event.html", "https://sendaihikape.jp/event/"),
              # 交通規制のある大会（ハーフマラソン・女子駅伝）と七夕

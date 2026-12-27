@@ -1247,7 +1247,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
       let when, rest = [];
       if (e.start <= today) {
         const t = parseTime(timeOn(e, today));
-        when = `今日 ${t ? `${hm(t)}${t.end ? '〜' + hm(t.end) : ''}` : ''}`.trim() + (t && /ページェント/.test(e.title) ? ' 点灯' : '');
+        when = `今日 ${t ? `${hm(t)}${t.end ? '〜' + hm(t.end) : ''}` : ''}`.trim() + (t && /ページェント|Bright-Nights/.test(e.title) ? ' 点灯' : '');
         if (e.end > e.start) rest.push(e.end === today ? '今日まで' : `${md(e.end)}（${wd(e.end)}）まで`);
       } else {
         const day = e.start === addDays(today, 1) ? '明日' : `${md(e.start)}（${wd(e.start)}）`;
