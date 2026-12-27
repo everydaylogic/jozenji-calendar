@@ -69,7 +69,7 @@
    "note": "催物ご案内（1月）より",
    "manual": true,
    "pdf_month": "2027-01",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "大家具祭",
@@ -79,7 +79,7 @@
    "venue": "仙台三越 本館7階 ホール",
    "url": "https://www.mitsukoshi.mistore.jp/sendai/shops/living/living/shopnews_list/shopnews0122.html",
    "note": "",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "第30回  全国職人技展",
@@ -89,7 +89,7 @@
    "venue": "仙台三越 本館7階ホール",
    "url": "https://www.mitsukoshi.mistore.jp/sendai/shops/other/other_shopnews/kougei/exhibition-of-artisan-crafts.html",
    "note": "",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "サロン・デュ・ショコラ 2027",
@@ -102,9 +102,9 @@
    "is_new": false
   }
  ],
- "fetched_at": "2026-12-27T10:03:45+09:00",
+ "fetched_at": "2026-12-27T10:15:18+09:00",
  "kind": "mitsukoshi_json",
- "last_ok_at": "2026-12-27T10:03:45+09:00",
+ "last_ok_at": "2026-12-27T10:15:18+09:00",
  "manual_month": "2027-01",
  "message": "",
  "name": "仙台三越 催物場",

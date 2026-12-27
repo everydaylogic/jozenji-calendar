@@ -149,7 +149,7 @@
    "venue": "Rensa",
    "url": "http://www.rensa.jp/schedule_more/?index=3415",
    "note": "INFO NeW sTyle entertainment",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "GENIC LIVE TOUR 2027",
@@ -189,7 +189,7 @@
    "venue": "Rensa",
    "url": "http://www.rensa.jp/schedule_more/?index=3416",
    "note": "INFO NeW sTyle entertainment",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "AK-69 LIVE TOUR 2026 -Road to TOYOTA ARENA TOKYO-",
@@ -279,12 +279,12 @@
    "venue": "Rensa",
    "url": "http://www.rensa.jp/schedule_more/?index=3418",
    "note": "INFO GIP",
-   "is_new": true
+   "is_new": false
   }
  ],
- "fetched_at": "2026-12-27T10:03:17+09:00",
+ "fetched_at": "2026-12-27T10:14:50+09:00",
  "kind": "llm",
- "last_ok_at": "2026-12-27T10:03:17+09:00",
+ "last_ok_at": "2026-12-27T10:14:50+09:00",
  "message": "",
  "name": "Rensa",
  "ok": true,

@@ -120,7 +120,7 @@
    "url": "https://miyagi-hall.jp/schedules/22299/",
    "note": "チケットパートナーズ",
    "from_schedule": true,
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "Tani Yuuki Live Tour 26-27 “SPACE RENDEZVOUS”",
@@ -131,7 +131,7 @@
    "url": "https://miyagi-hall.jp/schedules/22299/",
    "note": "キョードー東北",
    "from_schedule": true,
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "朗読劇とりっぷる プログラムA「おらおらでひとりいぐも」",
@@ -152,7 +152,7 @@
    "url": "https://miyagi-hall.jp/schedules/22299/",
    "note": "キョードー東北",
    "from_schedule": true,
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "伊沢拓司講演会演題:「楽しい」から始まる学び",
@@ -163,7 +163,7 @@
    "url": "https://miyagi-hall.jp/schedules/22299/",
    "note": "キョードー東北",
    "from_schedule": true,
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "ファミリーライブ初上陸! 家族みんなでダンソン祭りin仙台",
@@ -174,7 +174,7 @@
    "url": "https://miyagi-hall.jp/schedules/22299/",
    "note": "キョードー東北",
    "from_schedule": true,
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "math channel 横山明日希数学ワークショップ",
@@ -185,7 +185,7 @@
    "url": "https://miyagi-hall.jp/schedules/22299/",
    "note": "キョードー東北",
    "from_schedule": true,
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "大和証券グループ presents 辻井伸行 日本ツアー2027 《展覧会の絵》",
@@ -254,7 +254,7 @@
    "venue": "東京エレクトロンホール宮城",
    "url": "https://miyagi-hall.jp/events/22305/",
    "note": "発売中 プレミアム席(各会場、前から4列目まで) 9,800円(税込",
-   "is_new": true
+   "is_new": false
   },
   {
    "title": "中村勘九郎 中村七之助 春暁歌舞伎特別公演 2027",
@@ -291,9 +291,9 @@
    "is_new": false
   }
  ],
- "fetched_at": "2026-12-27T10:03:22+09:00",
+ "fetched_at": "2026-12-27T10:14:56+09:00",
  "kind": "llm",
- "last_ok_at": "2026-12-27T10:03:22+09:00",
+ "last_ok_at": "2026-12-27T10:14:56+09:00",
  "message": "",
  "name": "東京エレクトロンホール宮城",
  "ok": true,
