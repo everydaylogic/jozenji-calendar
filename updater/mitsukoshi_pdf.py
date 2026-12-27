@@ -121,6 +121,20 @@ def _parse_page(words: list, lines: list, today: date) -> dict:
         if w["x0"] >= grid_left - 1 and row_top < (w["top"] + w["bottom"]) / 2 < row_bottom:
             cells.setdefault(region(w), []).append(w)
 
+    # 区切りの縦線がマスの途中からしか引かれていないと、1つのマスの文字が、左右の端の違う2つに分かれてしまう。
+    # 上・下と片側の端が同じで重なっているものは同じマスなので、文字が全部おさまる狭い方にまとめる
+    merged = True
+    while merged:
+        merged = False
+        for a in sorted(cells, key=lambda k: k[2] - k[0], reverse=True):      # a＝広い方、b＝狭い方
+            b = next((k for k in cells if k != a and (k[1], k[3]) == (a[1], a[3]) and a[0] <= k[0] < k[2] <= a[2]
+                      and (k[0] == a[0] or k[2] == a[2])
+                      and all(k[0] <= (w["x0"] + w["x1"]) / 2 <= k[2] for w in cells[a])), None)
+            if b:
+                cells[b] += cells.pop(a)
+                merged = True
+                break
+
     events = []
     for (left, top, right, bottom), ws in cells.items():
         inside = [d for d in days if left < cols[d] < right]
