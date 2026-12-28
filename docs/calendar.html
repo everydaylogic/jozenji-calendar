@@ -113,12 +113,13 @@ body.night .wrap{opacity:.35}
   background:var(--card);color:var(--text);border-radius:20px 20px 0 0;padding:10px 20px 0;
   user-select:text;-webkit-user-select:text;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
 /* 下から出る画面の出し入れ。出すときは 0.3秒、閉じるときは少し速く。指で動かしている間は動きを付けない */
-.sheet-panel{transform:translateY(100%);transition:transform .22s cubic-bezier(.32,.72,0,1);overscroll-behavior:contain}
-.sheet-bg{opacity:0;transition:opacity .22s ease-out}
-.sheet.open .sheet-panel{transform:none;transition-duration:.3s}
-.sheet.open .sheet-bg{opacity:1;transition-duration:.3s}
+.sheet-panel{transform:translateY(100%);transition:transform .28s cubic-bezier(.4,.2,.6,1);overscroll-behavior:contain}
+.sheet-bg{opacity:0;transition:opacity .28s ease-out}
+.sheet.open .sheet-panel{transform:none;transition:transform .45s cubic-bezier(.3,.5,.2,1)}   /* 出だしを急がせず、下からせり上がるのが見えるように */
+.sheet.open .sheet-bg{opacity:1;transition-duration:.4s}
 .sheet.dragging .sheet-panel,.sheet.dragging .sheet-bg{transition:none}
-@media (prefers-reduced-motion:reduce){.sheet-panel,.sheet-bg{transition:none!important}}
+/* 端末の「視差効果を減らす」がオンのときは、動かさずに、ふわっと現れるだけにする */
+@media (prefers-reduced-motion:reduce){.sheet .sheet-panel{transform:none;opacity:0;transition:opacity .25s ease-out}.sheet.open .sheet-panel{opacity:1;transition:opacity .25s ease-out}}
 .sheet-panel:focus{outline:none}
 .sh-grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
 #sheetBody{display:flex;flex-direction:column;gap:12px}
@@ -500,7 +501,6 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   const PANEL = SHEET.querySelector('.sheet-panel');
   const SHEET_BG = document.getElementById('sheetBg');
   let sheetHideTimer = 0;
-  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // キーボードや読み上げで使うとき、開いたら画面の中へ、閉じたら押した所へ戻す
   PANEL.tabIndex = -1;
   let sheetOpener = null;
@@ -521,7 +521,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     SHEET.classList.remove('open');
     PANEL.style.transform = ''; SHEET_BG.style.opacity = '';
     clearTimeout(sheetHideTimer);
-    sheetHideTimer = setTimeout(() => { SHEET.hidden = true; }, reduceMotion() ? 0 : 240);
+    sheetHideTimer = setTimeout(() => { SHEET.hidden = true; }, 300);
   }
   // 指で下に払う：一覧がいちばん上までスクロールされているときだけ、画面ごと指についてくる。
   // 離したとき、高さの3割以上下げたか、素早く払ったら、閉じてカレンダーに戻る（灰色の部分を押したときと同じ）。

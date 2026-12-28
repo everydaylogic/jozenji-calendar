@@ -31,13 +31,15 @@
 })();
 </script>
 <style>
+/* iPhone の和文の文字だと「°」が1文字分の幅になり、気温の間が空くので、「°」だけ欧文の文字を使う */
+@font-face{font-family:JzDeg;src:local("Helvetica Neue"),local("HelveticaNeue"),local("Arial"),local("ArialMT");unicode-range:U+00B0}
 :root{
   --bg:#0f1115; --card:#1a1d23; --line:#2a2e36; --text:#f3f4f6; --sub:#c9ccd1; --muted:#9aa0a8;
   --clinic-bg:#15241a; --clinic-text:#8ce99a; --warn:#ffa94d;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
-  font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Sans",system-ui,sans-serif;
+  font-family:JzDeg,"Noto Sans JP","Noto Sans CJK JP","Hiragino Sans",system-ui,sans-serif;
   -webkit-text-size-adjust:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
 #app{height:100vh;height:100dvh;display:flex;flex-direction:column;
   padding:max(14px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom));gap:10px}
@@ -434,12 +436,13 @@ button.arow,button.sec{background:transparent}
   background:var(--card);color:var(--text);border-radius:20px 20px 0 0;padding:10px 20px 0;
   user-select:text;-webkit-user-select:text;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
 /* 下から出る画面の出し入れ。出すときは 0.3秒、閉じるときは少し速く。指で動かしている間は動きを付けない */
-.sheet-panel{transform:translateY(100%);transition:transform .22s cubic-bezier(.32,.72,0,1);overscroll-behavior:contain}
-.sheet-bg{opacity:0;transition:opacity .22s ease-out}
-.sheet.open .sheet-panel{transform:none;transition-duration:.3s}
-.sheet.open .sheet-bg{opacity:1;transition-duration:.3s}
+.sheet-panel{transform:translateY(100%);transition:transform .28s cubic-bezier(.4,.2,.6,1);overscroll-behavior:contain}
+.sheet-bg{opacity:0;transition:opacity .28s ease-out}
+.sheet.open .sheet-panel{transform:none;transition:transform .45s cubic-bezier(.3,.5,.2,1)}   /* 出だしを急がせず、下からせり上がるのが見えるように */
+.sheet.open .sheet-bg{opacity:1;transition-duration:.4s}
 .sheet.dragging .sheet-panel,.sheet.dragging .sheet-bg{transition:none}
-@media (prefers-reduced-motion:reduce){.sheet-panel,.sheet-bg{transition:none!important}}
+/* 端末の「視差効果を減らす」がオンのときは、動かさずに、ふわっと現れるだけにする */
+@media (prefers-reduced-motion:reduce){.sheet .sheet-panel{transform:none;opacity:0;transition:opacity .25s ease-out}.sheet.open .sheet-panel{opacity:1;transition:opacity .25s ease-out}}
 .sheet-panel:focus{outline:none}
 .sh-grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
 #sheetBody{display:flex;flex-direction:column;gap:12px}
@@ -462,6 +465,52 @@ button.arow,button.sec{background:transparent}
 .sh-back{min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 @media (hover:hover) and (pointer:fine){.sh-back:hover{background:var(--line)}}
 html.sheet-open,html.sheet-open body{overflow:hidden}
+
+/* ===== 天気の欄（押すと詳細）と、下から出る天気の詳細 ===== */
+button.wxd{color:var(--text);align-items:stretch}
+.wxd .txr{display:flex;align-items:center;gap:4px;min-width:0}
+.wxd .txr .tx{flex:1;min-width:0}
+.wxd .txr .go{padding:0;font-size:17px;height:17px}
+@media (orientation: landscape) and (max-height: 520px){.wxd .txr{position:absolute;right:10px;bottom:6px}}   /* 横向きのスマホは文を省くので「›」だけ */
+.wxs{--hi:#ff8a80;--lo:#74c0fc;--soft:rgba(255,255,255,.07);--wind:#ffd28a;--wind-bg:rgba(255,180,60,.18)}
+[data-theme="light"] .wxs{--hi:#c2410c;--lo:#1971c2;--soft:#eff3f6;--wind:#8a4b00;--wind-bg:#ffedd0}
+.wxs .hi{color:var(--hi)}.wxs .lo{color:var(--lo)}
+.wxs .tp{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wxs .tp i{font-style:normal;font-weight:400;color:var(--muted);margin:0 3px}
+.wxs .tp small{font-size:12px}
+.wxtabs{display:flex;background:var(--soft);border-radius:12px;padding:3px}
+.wxtabs button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;font:inherit;font-size:15px;color:var(--sub);cursor:pointer}
+.wxtabs .on{background:var(--card);color:var(--text);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.28)}
+[data-theme="light"] .wxtabs{background:#e6eaee}
+:root:not([data-theme="light"]) .wxtabs .on{background:#4a505b}
+@media (max-width:350px){.wxs .wxt .wi td{font-size:11px}.wxs .wxt .hr td{font-size:12px}.wxtabs button{font-size:14px}}
+.wxh{display:flex;align-items:center;gap:10px;margin:12px 0 4px}
+.wxs .ic{line-height:1;white-space:nowrap}
+.wxh .ic{font-size:28px}.wxh .ic small{font-size:16px}
+.wxh .full{flex:1;min-width:0;font-size:15px;line-height:1.45}
+.wxh .full span{display:inline-block;margin-right:.5em}
+.wxh .tp{font-size:21px}
+.wxs h3{font-size:15px;margin:12px 0 2px}
+.wxs h3 small{font-size:12px;font-weight:400;color:var(--muted);margin-left:8px}
+.wxt{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-variant-numeric:tabular-nums}
+.wxt th{width:38px;word-break:keep-all;padding:0;font-size:12px;line-height:1.35;font-weight:400;color:var(--sub);text-align:left}
+.wxt td{padding:4px 0;font-size:15px}
+.wxt .hr th,.wxt .hr td{border-bottom:2px solid var(--line)}
+.wxt .hr td{font-size:13px;color:var(--sub);white-space:nowrap}
+.wxt .ics td{font-size:21px;line-height:1.15;white-space:nowrap}.wxt .ics small{font-size:11px;margin-left:-4px}.wxt .ics .two{font-size:16px}
+.wxt .pr span{display:block;margin:0 3px;border-radius:5px;background:var(--soft);font-size:13px;line-height:24px;color:var(--sub)}
+.wxt .pr b{font-size:15px;color:var(--text)}.wxt .pr .wet b{color:var(--lo)}
+.wxt .wi td{white-space:nowrap;font-size:12px;line-height:1.35;color:var(--sub)}.wxt .wi td>*{display:block}.wxt .wi b{margin:1px 3px 0;border-radius:5px;font-size:15px;line-height:22px;color:var(--text)}
+.wxt .wi .st{background:var(--wind-bg);color:var(--wind)}
+.wxt .past{opacity:.45}
+.wxw .wr{display:flex;align-items:center;min-height:36px;border-top:1px solid var(--line);font-size:15px;font-variant-numeric:tabular-nums}
+.wxw .d{width:83px;flex:none;white-space:nowrap}
+.wxw .su{color:#ff8a80}.wxw .sa{color:#74c0fc}
+[data-theme="light"] .wxw .su{color:#c92a2a}[data-theme="light"] .wxw .sa{color:#1862ab}
+.wxw .ic{width:41px;flex:none;font-size:20px}.wxw .ic small{font-size:13px}
+.wxw .t{flex:1;min-width:0;font-size:13px;line-height:1.3;color:var(--sub);letter-spacing:-.02em}
+.wxw .tp{width:70px;flex:none;text-align:right}.wxw .tp i{margin:0 1px}.wxw .pr{width:39px;flex:none;text-align:right}
+.wxs .src{font-size:12px;color:var(--muted);margin-top:8px}
 
 /* ===== 押したときの手応え（スマホで「押せた」と分かるように） ===== */
 /* 灰色が一瞬光るだけの表示はやめ、押している間だけ少し色を重ねる・少し沈む */
@@ -521,6 +570,12 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   // 天気：気象庁の宮城県の予報。天気・降水確率は「東部」、気温は「仙台」
   const WX_URL = 'https://www.jma.go.jp/bosai/forecast/data/forecast/040000.json';
   const WX_AREA = '040010', WX_CITY = '34392';
+  // 天気を押したときの詳細で使う、3時間ごとの予報（気象庁の地域時系列予報・宮城県東部）
+  const WX3_BASE = 'https://www.jma.go.jp/bosai/jmatile/data/wdist/VPFD/040010.json';
+  const WX3_CACHE_KEY = 'jozenji-weather3-v1:' + location.pathname.replace(/[^/]*$/, '');
+  // 天気の番号の読み方（気象庁の予報ページの表）。週間予報には文が無く、番号だけなので、これで文にする
+  const WX_WORDS = Object.fromEntries('100晴れ,101晴れ時々くもり,102晴れ一時雨,103晴れ時々雨,104晴れ一時雪,105晴れ時々雪,106晴れ一時雨か雪,107晴れ時々雨か雪,108晴れ一時雨か雷雨,110晴れのち時々くもり,111晴れのちくもり,112晴れのち一時雨,113晴れのち時々雨,114晴れのち雨,115晴れのち一時雪,116晴れのち時々雪,117晴れのち雪,118晴れのち雨か雪,119晴れのち雨か雷雨,120晴れ朝夕一時雨,121晴れ朝の内一時雨,122晴れ夕方一時雨,123晴れ山沿い雷雨,124晴れ山沿い雪,125晴れ午後は雷雨,126晴れ昼頃から雨,127晴れ夕方から雨,128晴れ夜は雨,130朝の内霧のち晴れ,131晴れ明け方霧,132晴れ朝夕くもり,140晴れ時々雨で雷を伴う,160晴れ一時雪か雨,170晴れ時々雪か雨,181晴れのち雪か雨,200くもり,201くもり時々晴れ,202くもり一時雨,203くもり時々雨,204くもり一時雪,205くもり時々雪,206くもり一時雨か雪,207くもり時々雨か雪,208くもり一時雨か雷雨,209霧,210くもりのち時々晴れ,211くもりのち晴れ,212くもりのち一時雨,213くもりのち時々雨,214くもりのち雨,215くもりのち一時雪,216くもりのち時々雪,217くもりのち雪,218くもりのち雨か雪,219くもりのち雨か雷雨,220くもり朝夕一時雨,221くもり朝の内一時雨,222くもり夕方一時雨,223くもり日中時々晴れ,224くもり昼頃から雨,225くもり夕方から雨,226くもり夜は雨,228くもり昼頃から雪,229くもり夕方から雪,230くもり夜は雪,231くもり海上海岸は霧か霧雨,240くもり時々雨で雷を伴う,250くもり時々雪で雷を伴う,260くもり一時雪か雨,270くもり時々雪か雨,281くもりのち雪か雨,300雨,301雨時々晴れ,302雨時々止む,303雨時々雪,304雨か雪,306大雨,308雨で暴風を伴う,309雨一時雪,311雨のち晴れ,313雨のちくもり,314雨のち時々雪,315雨のち雪,316雨か雪のち晴れ,317雨か雪のちくもり,320朝の内雨のち晴れ,321朝の内雨のちくもり,322雨朝晩一時雪,323雨昼頃から晴れ,324雨夕方から晴れ,325雨夜は晴れ,326雨夕方から雪,327雨夜は雪,328雨一時強く降る,329雨一時みぞれ,340雪か雨,350雨で雷を伴う,361雪か雨のち晴れ,371雪か雨のちくもり,400雪,401雪時々晴れ,402雪時々止む,403雪時々雨,405大雪,406風雪強い,407暴風雪,409雪一時雨,411雪のち晴れ,413雪のちくもり,414雪のち雨,420朝の内雪のち晴れ,421朝の内雪のちくもり,422雪昼頃から雨,423雪夕方から雨,425雪一時強く降る,426雪のちみぞれ,427雪一時みぞれ,450雪で雷を伴う'
+    .split(',').map(s => [s.slice(0, 3), s.slice(3)]));
   const WX_CACHE_KEY = 'jozenji-weather-v1:' + location.pathname.replace(/[^/]*$/, '');
   // 今日の最低気温は予報に無いので、仙台の観測（アメダス）の「0時から今までの最低」を使う。
   // 夕方（17時の発表）からは今日の最高も予報から消えるので、観測の「今日の最高」で補う
@@ -542,6 +597,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   const safeUrl = u => (typeof u === 'string' && /^https?:\/\//i.test(u)) ? u : null;
   const dataUrl = localJson(qs.get('data')) || DATA_URL;
   const wxUrl = localJson(qs.get('wx')) || WX_URL;   // テスト用: ?wx=保存した予報.json
+  const wx3Url = localJson(qs.get('wx3')) || WX3_BASE;   // テスト用: ?wx3=保存した3時間ごとの予報.json
 
   // 警報・注意報：気象庁の宮城県の発表（2026年5月からの新しい形式）。仙台市東部（中心部を含む）の分だけを見る
   const ALERT_URL = localJson(qs.get('alerts')) || 'https://www.jma.go.jp/bosai/warning/data/r8/040000.json';
@@ -570,6 +626,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   let wxLoading = true;   // 最初の天気の読み込みが終わるまで true
   const ALERT_CACHE_KEY = 'jozenji-alerts-v1:' + location.pathname.replace(/[^/]*$/, '');
   let wx = null;   // { published, days: { 'YYYY-MM-DD': { weather, code, pops:{'06':10,...}, popDay, max, min } } }
+  let wx3 = null;  // { at: { 'YYYY-MM-DDThh': { w:天気, t:気温, dir:風向, r:[風速の下,上] } } }  3時間ごと
   let obs = null;  // { date: 'YYYY-MM-DD', at: 'YYYYMMDDhhmmss', max, min }  仙台の今日の観測
 
   // 端末の時刻設定に関係なく日本時間で扱う
@@ -727,6 +784,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     return g;
   }
   function openSheet(e, day) {
+    wxSheetDay = null;
     const S = srcMap(), src = S[e.s] || { name: '', color: '#adb5bd' };
     const box = document.getElementById('sheetBody');
     box.textContent = '';
@@ -773,6 +831,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     document.documentElement.classList.add('sheet-open');
   }
   function closeSheet() {
+    wxSheetDay = null;
     hideSheet();
     document.documentElement.classList.remove('sheet-open');
   }
@@ -783,7 +842,6 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   const PANEL = SHEET.querySelector('.sheet-panel');
   const SHEET_BG = document.getElementById('sheetBg');
   let sheetHideTimer = 0;
-  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // キーボードや読み上げで使うとき、開いたら画面の中へ、閉じたら押した所へ戻す
   PANEL.tabIndex = -1;
   let sheetOpener = null;
@@ -804,7 +862,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     SHEET.classList.remove('open');
     PANEL.style.transform = ''; SHEET_BG.style.opacity = '';
     clearTimeout(sheetHideTimer);
-    sheetHideTimer = setTimeout(() => { SHEET.hidden = true; }, reduceMotion() ? 0 : 240);
+    sheetHideTimer = setTimeout(() => { SHEET.hidden = true; }, 300);
   }
   // 指で下に払う：一覧がいちばん上までスクロールされているときだけ、画面ごと指についてくる。
   // 離したとき、高さの3割以上下げたか、素早く払ったら、灰色の部分を押したときと同じく一つ前に戻る（または閉じる）。
@@ -1035,7 +1093,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
       for (const a of ts.areas) {
         const c = a.area.code;
         if (c === WX_AREA && a.weathers) td.forEach((t, i) => Object.assign(day(t), {
-          weather: a.weathers[i].replace(/\s+/g, ''), code: (a.weatherCodes || [])[i] || '' }));
+          weather: a.weathers[i].replace(/\s+/g, ''), words: a.weathers[i].trim().split(/\s+/), code: (a.weatherCodes || [])[i] || '' }));
         if (c === WX_AREA && a.pops) td.forEach((t, i) => {
           if (a.pops[i] !== '') (day(t).pops ||= {})[t.slice(11, 13)] = +a.pops[i]; });
         if (c === WX_CITY && a.temps) {
@@ -1069,7 +1127,19 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
         });
       }
     }
-    return { published: short.reportDatetime, days };
+    return { published: short.reportDatetime, weekPublished: (week || {}).reportDatetime || '', days };
+  }
+  function parseWx3(raw) {
+    const at = {}, A = raw.areaTimeSeries, P = raw.pointTimeSeries || {};
+    A.timeDefines.forEach((t, i) => {
+      const w = (A.wind || [])[i] || {};
+      at[t.dateTime.slice(0, 13)] = { w: (A.weather || [])[i] || '', dir: w.direction || '', r: String(w.range || '').trim().split(/\s+/).filter(Boolean) };
+    });
+    (P.timeDefines || []).forEach((t, i) => {
+      const v = (P.temperature || [])[i], o = at[t.dateTime.slice(0, 13)];
+      if (o && v !== '' && v != null) o.t = +v;
+    });
+    return { at };
   }
 
   // 天気の絵。主な天気（コードの百の位）と、文にある「のち・時々」の天気を小さく添える
@@ -1086,21 +1156,32 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
     return { main: E[main] || '', sub: E[sub] || '' };
   }
 
-  function wxCell(label, d, today, n) {
-    const c = el('div', 'wxd');
-    const top = el('div', 'top');
-    top.append(el('span', 'lb', label));
-    const ic = wxIcon(d.code, d.weather);
-    const icn = el('span', 'ic', ic.main);
-    if (ic.sub) icn.append(el('small', '', ic.sub));
-    top.append(icn);
+  function wxTemp(d) {
     const tp = el('span', 'tp');
     if (d.obsNote) tp.title = d.obsNote;
     if (d.min == null) { const hi = el('span', 'hi'); hi.append(el('small', '', '最高 '), d.max != null ? `${d.max}°` : '−'); tp.append(hi); }
     else tp.append(el('span', 'hi', d.max != null ? `${d.max}°` : '−'), el('i', '', '/'), el('span', 'lo', `${d.min}°`));
-    top.append(tp);
+    return tp;
+  }
+  function wxPic(code, text) {
+    const ic = wxIcon(code, text), s = el('span', 'ic', ic.main);
+    if (ic.sub) s.append(el('small', '', ic.sub));
+    return s;
+  }
+
+  function wxCell(label, d, day) {
+    const c = el('button', 'wxd lk');   // 押すと下から詳しい天気が出る
+    c.type = 'button';
+    c.addEventListener('click', () => openWx(day));
+    const top = el('div', 'top');
+    top.append(el('span', 'lb', label));
+    top.append(wxPic(d.code, d.weather));
+    top.append(wxTemp(d));
     c.append(top);
-    if (d.weather) { const tx = el('div', 'tx', d.weather); tx.title = d.weather; c.append(tx); }
+    const txr = el('div', 'txr'), tx = el('div', 'tx', d.weather || WX_WORDS[d.code] || '');
+    tx.title = tx.textContent;
+    txr.append(tx, el('span', 'go', '›'));
+    c.append(txr);
     const pp = el('div', 'pp');
     if (d.pops) {
       // 6〜12時を午前、12〜18時を午後、18〜24時を夜として出す。今日の過ぎた時間帯は「−」
@@ -1133,19 +1214,110 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
       return;
     }
     const tomorrow = addDays(today, 1);
-    let a = wx.days[today];
-    const b = wx.days[tomorrow];
+    const a = wxDay(today), b = wxDay(tomorrow);
     if (!a && !b) return;   // 予報が古すぎる（今日・明日の分がない）ときは出さない
-    if (a && obs && obs.date === today) {
-      // 最高：予報があれば予報（ただし、もう予報より上がっていれば観測）。予報が消えた夕方以降は観測
-      let max = a.max;
-      if (obs.max != null) max = max == null ? Math.round(obs.max) : Math.max(max, Math.round(obs.max));
-      // 最低：予報には無いので、観測の0時から今までの最低
-      const min = a.min != null ? a.min : obs.min != null ? Math.round(obs.min) : null;
-      a = Object.assign({}, a, { max, min,
-        obsNote: `今日の最低は仙台の観測（0時から${+obs.at.slice(8, 10)}:${obs.at.slice(10, 12)}まで）` + (a.max == null ? '、最高も観測' : '') });
+    box.append(a ? wxCell('今日', a, today) : el('div'), b ? wxCell('明日', b, tomorrow) : el('div'));
+  }
+  // その日の予報。今日は、予報に無い最低気温などを仙台の観測で補う
+  function wxDay(day) {
+    const a = wx && wx.days[day];
+    if (!a || !obs || obs.date !== day || day !== curDay) return a;
+    // 最高：予報があれば予報（ただし、もう予報より上がっていれば観測）。予報が消えた夕方以降は観測
+    let max = a.max;
+    if (obs.max != null) max = max == null ? Math.round(obs.max) : Math.max(max, Math.round(obs.max));
+    // 最低：予報には無いので、観測の0時から今までの最低
+    const min = a.min != null ? a.min : obs.min != null ? Math.round(obs.min) : null;
+    return Object.assign({}, a, { max, min,
+      obsNote: `今日の最低は仙台の観測（0時から${+obs.at.slice(8, 10)}:${obs.at.slice(10, 12)}まで）` + (a.max == null ? '、最高も観測' : '') });
+  }
+
+  // ===== 天気を押したときの詳細（下から出る）：全文・時間帯別・週間 =====
+  let wxSheetDay = null;   // 天気の詳細で見ている日（出していないときは null）
+  function openWx(day) {
+    fillWx(day);
+    showSheet();
+    PANEL.scrollTop = 0;
+    document.documentElement.classList.add('sheet-open');
+  }
+  function fillWx(day) {
+    const box = document.getElementById('sheetBody'), d = wxDay(day);
+    if (!d) return;
+    wxSheetDay = day;
+    box.textContent = '';
+    const w = el('div', 'wxs');
+    // 今日｜明日 の切り替え
+    const tabs = el('div', 'wxtabs');
+    for (const [name, x] of [['今日', curDay], ['明日', addDays(curDay, 1)]]) {
+      if (!wxDay(x)) continue;
+      const b = el('button', x === day ? 'on' : '', `${name} ${shortDate(x)}`);
+      b.type = 'button'; b.setAttribute('aria-pressed', x === day ? 'true' : 'false');
+      b.addEventListener('click', () => { fillWx(x); const on = box.querySelector('.wxtabs .on'); if (on) on.focus({ preventScroll: true }); });
+      tabs.append(b);
     }
-    box.append(a ? wxCell('今日', a, today, n) : el('div'), b ? wxCell('明日', b, today, n) : el('div'));
+    w.append(tabs);
+    const name = day === curDay ? '今日' : '明日';
+    const head = el('div', 'wxh'), full = el('span', 'full');
+    // 「昼過ぎ から 夜のはじめ頃」はひと続きにして、言葉の途中で行が変わらないようにする
+    const words = (d.words || [d.weather || WX_WORDS[d.code] || '']).join('　').replace(/　(から|まで)(?=　|$)/g, '$1').replace(/から　/g, 'から');
+    words.split('　').forEach(x => full.append(el('span', '', x)));
+    head.append(wxPic(d.code, d.weather || WX_WORDS[d.code]), full, wxTemp(d));
+    w.append(head);
+    const tt = wxTable(day, d);
+    if (tt) { const h3 = el('h3', '', `${name}の時間帯別`); h3.append(el('small', '', '3時間ごと')); w.append(h3, tt); }
+    // 週間：明後日から先
+    const rest = Object.keys(wx.days).sort().filter(x => x > addDays(curDay, 1) && wx.days[x].code);
+    if (rest.length) {
+      w.append(el('h3', '', '週間天気'));
+      const ul = el('div', 'wxw');
+      for (const x of rest) {
+        const e = wx.days[x], r = el('div', 'wr'), words = WX_WORDS[e.code] || e.weather || '', dow = dowOfIso(x);
+        r.append(el('span', 'd' + (dow === 0 || holidayName(x) ? ' su' : dow === 6 ? ' sa' : ''), shortDate(x)),
+          wxPic(e.code, words), el('span', 't', words), wxTemp(e), el('span', 'pr', e.popDay != null ? `${e.popDay}%` : ''));
+        ul.append(r);
+      }
+      w.append(ul);
+    }
+    const when = s => `${s.slice(0, 10) === curDay ? '' : md(s.slice(0, 10)) + ' '}${+s.slice(11, 13)}時`;
+    w.append(el('div', 'src', `気象庁　${when(wx.published)}発表` + (rest.length && wx.weekPublished && wx.weekPublished !== wx.published ? `（週間は ${when(wx.weekPublished)}発表）` : '')));
+    const acts = el('div', 'sh-foot'), back = el('button', 'sh-back', '‹ 今日の予定へ');
+    back.type = 'button'; back.addEventListener('click', closeSheet);
+    acts.append(back);
+    box.append(w, acts);
+  }
+  // 3時間ごとの表。降水確率は6時間ごとの予報なので、2マス分をつなげて出す。読めないときは出さない
+  function wxTable(day, d) {
+    const hs = wx3 ? Object.keys(wx3.at).filter(k => k.slice(0, 10) === day).sort() : [];
+    if (!hs.length) return null;
+    const hour = k => +k.slice(11, 13), n = nowJST(), past = k => day === curDay && hour(k) + 3 <= n.h;
+    const t = el('table', 'wxt');
+    t.style.maxWidth = `${38 + hs.length * 90}px`;   // 夕方以降は残りの時間が少ないので、間延びしないように
+    const row = (name, cls, cell) => {
+      const tr = el('tr', cls); tr.append(el('th', '', name));
+      hs.forEach(k => { const td = el('td', past(k) ? 'past' : ''); td.append(...[].concat(cell(wx3.at[k], k))); tr.append(td); });
+      t.append(tr);
+    };
+    row('時刻', 'hr', (_, k) => `${hour(k)}時`);
+    const E = { '晴れ': ['☀️'], 'くもり': ['☁️'], '雨': ['☔'], '雪': ['⛄'], '雨または雪': ['☔', '⛄'] };
+    row('天気', 'ics', o => { const e = E[o.w]; if (!e) return o.w || '−'; const s = el('span', e[1] ? 'two' : '', e[0]); s.setAttribute('role', 'img'); s.setAttribute('aria-label', o.w); if (e[1]) s.append(el('small', '', e[1])); return s; });
+    if (hs.some(k => wx3.at[k].t != null)) row('気温', '', o => o.t != null ? [el('b', '', String(o.t)), '°'] : '−');
+    if (d.pops) {
+      const tr = el('tr', 'pr'); tr.append(el('th', '', '降水'));
+      for (let i = 0; i < hs.length;) {
+        const g = Math.floor(hour(hs[i]) / 6); let j = i;
+        while (j < hs.length && Math.floor(hour(hs[j]) / 6) === g) j++;
+        const v = d.pops[pad(g * 6)], td = el('td', past(hs[j - 1]) ? 'past' : ''), s = el('span', v >= 50 ? 'wet' : '');
+        td.colSpan = j - i;
+        if (v == null) s.append('−'); else s.append(el('b', '', String(v)), '%');
+        td.append(s); tr.append(td); i = j;
+      }
+      t.append(tr);
+    }
+    // 風は、幅で書かれた最大風速（「10〜14m/s」など）の上の値だけを出す。10m/s以上の時間は色を付ける
+    if (hs.some(k => wx3.at[k].r.length)) row('最大風\u200bm/s', 'wi', o => {
+      const [lo, hi] = o.r, dir = el('span', '', !o.dir || /なし/.test(o.dir) ? '−' : o.dir);
+      return [dir, el('b', +lo >= 10 ? 'st' : '', hi || (lo ? `${lo}+` : '−'))];
+    });
+    return t;
   }
 
   async function loadAlerts() {
@@ -1180,9 +1352,20 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
       } catch (err) {
         if (!wx) { try { const c = localStorage.getItem(WX_CACHE_KEY); if (c) wx = JSON.parse(c); } catch (_) {} }
       }
-    })(), loadObs()]);
+    })(), loadObs(), loadWx3()]);
     wxLoading = false; lastWxAt = Date.now();
     render(true);
+    if (wxSheetDay && !SHEET.hidden) fillWx(wxSheetDay);   // 天気の詳細を出している間に新しい予報が届いたら入れ替える
+  }
+
+  // 3時間ごとの予報。読めなくても、天気の欄・全文・週間はそのまま出す
+  async function loadWx3() {
+    try {
+      const r = await fetch(wx3Url, { cache: 'no-cache' });
+      if (!r.ok) throw new Error(r.status);
+      wx3 = parseWx3(await r.json());
+      if (!qs.get('wx3')) try { localStorage.setItem(WX3_CACHE_KEY, JSON.stringify(wx3)); } catch (_) {}
+    } catch (_) { /* 前に読んだものがあれば、そのまま使う（日付の合わないものは出ない） */ }
   }
 
   // 仙台の観測：最新の時刻を調べ、その時刻を含む3時間ごとのファイルの、いちばん新しい記録を読む
@@ -1407,6 +1590,7 @@ button,a,.lk,.day{touch-action:manipulation}   /* 素早く2回押しても画�
   });
   // 前に開いたときの天気と注意報（3時間以内）があれば、まずそれを出す。新しいものが届いたら入れ替える
   try { const c = localStorage.getItem(WX_CACHE_KEY); if (c) wx = JSON.parse(c); } catch (_) {}
+  try { const c = localStorage.getItem(WX3_CACHE_KEY); if (c) wx3 = JSON.parse(c); } catch (_) {}
   try { const c = JSON.parse(localStorage.getItem(ALERT_CACHE_KEY) || 'null'); if (c && Date.now() - c.at < 3 * 3600e3) alerts = c.alerts; } catch (_) {}
   // 前に開いたときの予定があれば、通信を待たずにすぐ出す（今日⇔月間の行き来で待たされないように）。
   // 予定は週1回の更新なので、ほぼいつも最新と同じ。新しいものが届いたら描き直す
