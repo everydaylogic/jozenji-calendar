@@ -43,6 +43,8 @@ def main():
              # 気象庁の警報・注意報（画面がブラウザから直接読むもの。形を確かめる）
              ("jma_warning_040000.json", "https://www.jma.go.jp/bosai/warning/data/warning/040000.json"),
              ("jma_r8_040000.json", "https://www.jma.go.jp/bosai/warning/data/r8/040000.json"),
+             ("jma_fc.json", "https://www.jma.go.jp/bosai/forecast/data/forecast/040000.json"),
+             ("jma_vpfd.json", "https://www.jma.go.jp/bosai/jmatile/data/wdist/VPFD/040010.json"),
              ("jma_area.json", "https://www.jma.go.jp/bosai/common/const/area.json"),
              ("jma_warning_map.json", "https://www.jma.go.jp/bosai/warning/data/warning/map.json")]
     for name, url in jobs:
